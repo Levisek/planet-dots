@@ -5,6 +5,9 @@
 //   (ručně laděná komprese, viz moonScale.js). Fyzikální bere realSemiMajorAxisKm.
 // `eReal`, `inclinationDeg` (k rovníku rodiče) — referenční údaje, simulace je nečte.
 
+// `mapCenterLon` = zeměpisná délka uprostřed textury (výchozí 0 = střed
+//   přivrácené strany). Ověřeno podle kráterů: Pele, Valhalla, Herschel, Odysseus…
+
 const MOON_TICK = 10242;
 
 export const MOONS = [
@@ -17,6 +20,7 @@ export const MOONS = [
     dotSize: 1.1, detailDotSize: 0.03 },
 
   { id: 'phobos', name: 'PHOBOS', parent: 'mars',
+    model: 'models/phobos.bin', // skutečný tvar (shapeModel.js); `shape` je jen záloha
     diameterKm: 22, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: 'textures/phobos.jpg',
     a: 1.3, eReal: 0.0151,
@@ -27,6 +31,7 @@ export const MOONS = [
     shape: { scale: [1.0, 0.81, 0.67], displacement: { type: 'simplex', amplitude: 0.15, seed: 'phobos' } },
     dotSize: 0.35, detailDotSize: 0.008 },
   { id: 'deimos', name: 'DEIMOS', parent: 'mars',
+    model: 'models/deimos.bin', // skutečný tvar (shapeModel.js); `shape` je jen záloha
     diameterKm: 12, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: 'textures/deimos.jpg',
     a: 2.0, eReal: 0.0002,
@@ -40,6 +45,7 @@ export const MOONS = [
   { id: 'io', name: 'IO', parent: 'jupiter',
     diameterKm: 3643, radiusPx: 2.3, tickCount: MOON_TICK,
     texture: 'textures/io.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 1.33, eReal: 0.0041,
     realSemiMajorAxisKm: 421_700,
     category: 'moon', inclinationDeg: 0.04,
@@ -47,6 +53,7 @@ export const MOONS = [
   { id: 'europa', name: 'EUROPA', parent: 'jupiter',
     diameterKm: 3122, radiusPx: 2.0, tickCount: MOON_TICK,
     texture: 'textures/europa.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 1.56, eReal: 0.0094,
     realSemiMajorAxisKm: 671_034,
     category: 'moon', inclinationDeg: 0.47,
@@ -54,6 +61,7 @@ export const MOONS = [
   { id: 'ganymede', name: 'GANYMEDE', parent: 'jupiter',
     diameterKm: 5268, radiusPx: 3.4, tickCount: MOON_TICK,
     texture: 'textures/ganymede.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 1.78, eReal: 0.0013,
     realSemiMajorAxisKm: 1_070_400,
     category: 'moon', inclinationDeg: 0.18,
@@ -61,11 +69,13 @@ export const MOONS = [
   { id: 'callisto', name: 'CALLISTO', parent: 'jupiter',
     diameterKm: 4820, radiusPx: 3.1, tickCount: MOON_TICK,
     texture: 'textures/callisto.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 2.0, eReal: 0.0074,
     realSemiMajorAxisKm: 1_882_700,
     category: 'moon', inclinationDeg: 0.19,
     dotSize: 1.4, detailDotSize: 0.045 },
   { id: 'sinope', name: 'SINOPE', parent: 'jupiter',
+    spinHours: 13.16, // rotace není vázaná
     diameterKm: 38, radiusPx: 0.5, tickCount: 2066,
     category: 'irregular',
     a: 16.0, eReal: 0.2495,
@@ -77,7 +87,7 @@ export const MOONS = [
     color: '#605040',
     texture: 'textures/sinope.jpg',
     shape: { scale: [1.0, 0.95, 0.9], displacement: { type: 'simplex', amplitude: 0.10, seed: 'sinope' } },
-    coverageNote: 'Sinope: Voyager flyby snímky (~5px rozlišení). Cylindrická mapa neexistuje, povrch procedurálně doplněn.',
+    coverageNote: 'Sinope zblízka nikdo nevyfotil. Tvar i povrch jsou vymyšlené.',
     dotSize: 0.35, detailDotSize: 0.008 },
   { id: 'pasiphae', name: 'PASIPHAE', parent: 'jupiter',
     diameterKm: 60, radiusPx: 0.5, tickCount: 2066,
@@ -91,12 +101,13 @@ export const MOONS = [
     color: '#554638',
     texture: 'textures/pasiphae.jpg',
     shape: { scale: [1.0, 0.92, 0.88], displacement: { type: 'simplex', amplitude: 0.10, seed: 'pasiphae' } },
-    coverageNote: 'Pasiphae: Voyager flyby snímky (~5px rozlišení). Cylindrická mapa neexistuje, povrch procedurálně doplněn.',
+    coverageNote: 'Pasiphae zblízka nikdo nevyfotil. Tvar i povrch jsou vymyšlené.',
     dotSize: 0.35, detailDotSize: 0.008 },
 
   { id: 'titan', name: 'TITAN', parent: 'saturn',
     diameterKm: 5150, radiusPx: 3.3, tickCount: MOON_TICK,
     texture: 'textures/titan.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 3.8, eReal: 0.0288,
     realSemiMajorAxisKm: 1_221_870,
     category: 'moon', inclinationDeg: 0.33,
@@ -106,6 +117,7 @@ export const MOONS = [
   { id: 'rhea', name: 'RHEA', parent: 'saturn',
     diameterKm: 1527, radiusPx: 1.0, tickCount: MOON_TICK,
     texture: 'textures/rhea.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 3.1, eReal: 0.001,
     realSemiMajorAxisKm: 527_108,
     category: 'moon', inclinationDeg: 0.35,
@@ -115,6 +127,7 @@ export const MOONS = [
   { id: 'iapetus', name: 'IAPETUS', parent: 'saturn',
     diameterKm: 1470, radiusPx: 0.95, tickCount: MOON_TICK,
     texture: 'textures/iapetus.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     // a: 5.2 (dřív 4.4 < Hyperion 4.6 — pořadí drah bylo prohozené, reálně je
     // Iapetus 2,4× dál než Hyperion).
     a: 5.2, eReal: 0.0286,
@@ -153,6 +166,7 @@ export const MOONS = [
   { id: 'mimas', name: 'MIMAS', parent: 'saturn',
     diameterKm: 396, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: 'textures/mimas.jpg',
+    mapCenterLon: 180, // mapa má uprostřed odvrácenou stranu
     a: 2.4, eReal: 0.0196,
     realSemiMajorAxisKm: 185_539,
     category: 'moon', inclinationDeg: 1.57,
@@ -160,6 +174,7 @@ export const MOONS = [
     elements: { aAU: 0.001243579, e: 0.02175635, incDeg: 27.00266, OmegaDeg: 172.05694, omegaDeg: 108.72538, M0Deg: 37.39806, periodDays: 0.9474715 },
     dotSize: 0.35, detailDotSize: 0.008 },
   { id: 'hyperion', name: 'HYPERION', parent: 'saturn',
+    model: 'models/hyperion.bin', // skutečný tvar (shapeModel.js); `shape` je jen záloha
     diameterKm: 270, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: null, // žádná cylindrická mapa — Cassini foto je orthographic, ne equirectangular
     a: 4.6, eReal: 0.1230,
@@ -171,9 +186,11 @@ export const MOONS = [
     color: '#a89478',
     shape: { scale: [1.0, 0.74, 0.57], displacement: { type: 'simplex', amplitude: 0.10, seed: 'hyperion' } },
     chaoticRotation: true,
-    coverageNote: 'Cassini close flyby (2005, 2010). Chaotická rotace komplikuje úplné mapování.',
+    coverageNote: 'Tvar i povrch podle snímků sondy Cassini (NASA).',
     dotSize: 0.35, detailDotSize: 0.008 },
   { id: 'phoebe', name: 'PHOEBE', parent: 'saturn',
+    spinHours: 9.27, // rotace není vázaná
+    model: 'models/phoebe.bin', // skutečný tvar (shapeModel.js); `shape` je jen záloha
     diameterKm: 213, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: null, // žádná cylindrická mapa — Cassini foto je orthographic, ne equirectangular
     a: 13.5, eReal: 0.1634,
@@ -184,7 +201,7 @@ export const MOONS = [
     elements: { aAU: 0.08652386, e: 0.1654052, incDeg: 173.25871, OmegaDeg: 263.19901, omegaDeg: 353.73003, M0Deg: 58.64904, periodDays: 549.86960 },
     color: '#7a6650',
     shape: { scale: [1.0, 1.02, 0.94], displacement: { type: 'simplex', amplitude: 0.06, seed: 'phoebe' } },
-    coverageNote: 'Phoebe poprvé fotografována Cassini 2004.',
+    coverageNote: 'Tvar podle snímků sondy Cassini z roku 2004 (R. Gaskell). Barevná mapa povrchu neexistuje.',
     dotSize: 0.33, detailDotSize: 0.008 },
 
   { id: 'miranda', name: 'MIRANDA', parent: 'uranus',
@@ -250,6 +267,7 @@ export const MOONS = [
     coverageNote: 'Severní hemisféra neviděna — Voyager 2 (1989) zachytil pouze jižní stranu.',
     dotSize: 0.9, detailDotSize: 0.025 },
   { id: 'nereid', name: 'NEREID', parent: 'neptune',
+    spinHours: 11.6, // rotace není vázaná
     diameterKm: 340, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: 'textures/nereid.jpg',
     a: 5.0, eReal: 0.7507,
@@ -258,9 +276,10 @@ export const MOONS = [
     // JPL Horizons, ekliptika J2000, vůči Neptunu (802 @ 500@899). Extrémní e.
     elements: { aAU: 0.03683979, e: 0.7506509, incDeg: 5.060553, OmegaDeg: 319.59122, omegaDeg: 297.00205, M0Deg: 215.62555, periodDays: 359.87991 },
     shape: { scale: [1.0, 0.9, 0.85], displacement: { type: 'simplex', amplitude: 0.08, seed: 'nereid' } },
-    coverageNote: 'Pouze flyby Voyager 2 (1989). Žádný globální mapový snímek neexistuje.',
+    coverageNote: 'Zblízka jen průlet sondy Voyager 2 (1989). Mapa neexistuje, tvar i povrch jsou dokreslené.',
     dotSize: 0.3, detailDotSize: 0.007 },
   { id: 'proteus', name: 'PROTEUS', parent: 'neptune',
+    model: 'models/proteus.bin', // skutečný tvar (shapeModel.js); `shape` je jen záloha
     diameterKm: 420, radiusPx: 0.5, tickCount: MOON_TICK,
     texture: 'textures/proteus.jpg',
     a: 1.2, eReal: 0.000534,
@@ -269,7 +288,7 @@ export const MOONS = [
     // JPL Horizons, ekliptika J2000, vůči Neptunu (808 @ 500@899).
     elements: { aAU: 0.0007866074, e: 0.0004949304, incDeg: 28.99164, OmegaDeg: 48.27950, omegaDeg: 326.80365, M0Deg: 283.62409, periodDays: 1.122842 },
     shape: { scale: [1.0, 0.99, 0.96], displacement: { type: 'simplex', amplitude: 0.05, seed: 'proteus' } },
-    coverageNote: 'Pouze flyby Voyager 2 (1989). Žádný globální mapový snímek neexistuje.',
+    coverageNote: 'Hrubý tvar podle snímků sondy Voyager 2 z roku 1989 (P. Stooke). Mapa neexistuje, povrch je dokreslený.',
     dotSize: 0.32, detailDotSize: 0.008 },
 ];
 

@@ -70,8 +70,12 @@ pak rovnou přehled. Tlačítko „VZNIK" ho pustí znovu a dá se přeskočit
 - **C — Keplerovský disk**: diferenciální rotace, sněžná čára, mezera
   po Jupiteru.
 - **D — vyfoukání plynu** a zážeh fúze.
-- **E — Theia a Měsíc**.
-- **F — stěhování obrů**: radiální posun drah Uranu a Neptunu během
-  formace, rozmetané zbytky.
+- **E — Theia a Měsíc — hotovo 2026-12-23** (`filmTheia.js`): šikmý náraz,
+  roztavený povrch, prstenec trosek, Měsíc z něj. Země je v záběru ve věrné
+  velikosti (v přehledu je 10× zvětšená a Měsíc by byl uvnitř ní).
+- **F — stěhování obrů — hotovo 2026-12-23** (`filmMigration.js`): do 59. s
+  obíhají Jupiter 5,4, Saturn 8,3, Uran 14 a Neptun 22 AU, pak doputují na
+  dnešní dráhy. Neptun cestou rozmetá ledový pás (`formationIntro.js`, `far`).
+  Výchozí vzdálenosti jsou přibližné, modely se liší.
 
 Každá etapa se nasadí zvlášť a jde vidět.

@@ -4,7 +4,7 @@
 // tenký proud částic vylétávajících radiálně z povrchu Slunce (Slunce sedí
 // ve world-space origin), fade-out a návrat do poolu. Modul je nezávislý na
 // PHASES/simClock — řídí se jen currentTime (main.js _realElapsed) a dt;
-// main.js ho gatuje natvrdo (_realElapsed >= 4.0, beat_ignition start), pak
+// main.js ho pustí, jakmile Slunce doroste (SUN_GROW_END), pak
 // běží nepřetržitě dál. Nereversuje — žádný couvací efekt v čase.
 //
 // Vlastní stav letu (position += velocity*dt, lineární alpha fade) — NE

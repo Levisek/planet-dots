@@ -32,8 +32,9 @@ const KEYS = [
   { t: 38, az: -22, el: 44, d: 0.72 }, // obři a mezery v disku
   { t: 44, az: -16, el: 28, d: 0.6 },  // plyn odfouknutý
   { t: 54, az: -10, el: 18, d: 0.14 }, // kamenné planety u Slunce
-  { t: 58, az: -6,  el: 16, d: 0.12 }, // zážeh fúze
-  { t: 64, az: -3,  el: 30, d: 0.8 },  // stěhování obrů
+  { t: 57, az: -6,  el: 18, d: 0.14 }, // zážeh fúze
+  { t: 60.5, az: -5, el: 32, d: 0.72 }, // stěhování obrů
+  { t: 64, az: -3,  el: 34, d: 0.8 },
   { t: 70, az: -2,  el: 22, d: 0.2 },  // Theia a Země
   { t: 75, az: 0,   el: null, d: 1 },  // přehled — výchozí pozice
 ];
@@ -92,8 +93,9 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export const FOCUS = [
   { id: 'sun', t0: 14, t1: 17, t2: 21, t3: 24.5, dist: 7, lift: 0.55 },
   { id: 'jupiter', t0: 27.5, t1: 29.5, t2: 33.5, t3: 36, dist: 7, lift: 0.35 },
-  { id: 'earth', t0: 45.5, t1: 47.5, t2: 52, t3: 54, dist: 9, lift: 0.35 },
-  { id: 'sun', t0: 54, t1: 55.5, t2: 57, t3: 59.5, dist: 6, lift: 0.3 }, // zážeh fúze
+  { id: 'earth', t0: 45.5, t1: 47.5, t2: 52.9, t3: 54, dist: 9, lift: 0.35 },
+  { id: 'sun', t0: 54, t1: 55.5, t2: 57, t3: 59.2, dist: 6, lift: 0.3 }, // zážeh fúze
+  { id: 'earth', t0: 63.3, t1: 65.2, t2: 69.8, t3: 72.6, dist: 9.5, lift: 0.3 }, // Theia
 ];
 
 /** Těleso v záběru a váha přiblížení (0 = celek soustavy, 1 = u tělesa). */

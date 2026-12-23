@@ -19,7 +19,8 @@
 // clearing (38–44 s): plyn a zbytek disku v zónách obrů a Marsu a plyn
 //   kamenných zón odfoukne mladé Slunce ven. Prach kamenných zón zůstává
 //   pro jejich planety (akrece od 44 s).
-// fusion (54 s): zbytek se uvolní.
+// fusion (54 s): zbytek se uvolní — kromě ledových planetesimál za Neptunem.
+// migration (59 s →): stěhující se Neptun (filmMigration.js) je rozmetá.
 
 import { ACCRETION_WINDOWS, resetPhaseEmissions, sceneStart } from './animation.js';
 import { PLANETS, PLANET_BY_ID } from './planets.js';
@@ -53,6 +54,8 @@ const T_DISK = sceneStart('disk');
 const T_CLEAR = sceneStart('clearing');
 const T_CLEAR_END = sceneStart('rocky');
 const T_END = sceneStart('fusion');
+const T_MIGRATE = sceneStart('migration');
+const T_FAR_END = sceneStart('theia');
 const COLLAPSE_SPREAD = 3; // vnějšek mraku začne padat o tolik s později
 const COLLAPSE_DUR = T_DISK - T_COLLAPSE - COLLAPSE_SPREAD;
 
@@ -104,6 +107,16 @@ const FEED_PROB = 0.7;
 const PROFILE_EXP = 0.85;  // počet částic do poloměru r ~ r^0,85 (plošná hustota ~ r^-1,15)
 const GAP_DEPLETION = 0.8; // o kolik se v hloubce mezery ztlumí alpha prachu (čistě tmavá)
 const DISK_THICKNESS = 0.02;
+// Planetesimály za Neptunem: po odfouknutí plynu z nich zbude řídký ledový
+// pás; kam Neptun při stěhování dojde, tam je vystřelí ven nebo dovnitř.
+const FAR_SIZE = 27;
+const FAR_ALPHA = 0.6;
+const FAR_COLOR = [0.62, 0.7, 0.86];
+const SCATTER_SEC = 2.4;
+// Kamenné planetesimály: totéž u vnitřních planet. Z hladkého disku by zblízka
+// (záběr na rostoucí Zemi) byly jen rozmazané skvrny větší než planeta.
+const ROCK_SIZE = 14;
+const ROCK_BALL_DOT = 0.17; // jejich koule má méně teček než u obrů, tak větší
 // Protohvězda z teček: zásoba se usadí kousek nad povrchem rostoucího
 // Slunce (ať ji kotouč nepřekryje), tečka ~ 1/8 poloměru — souvislá slupka.
 // Se zážehem fúze (T_END) se během SHELL_FADE rozplyne do hvězdy.
@@ -128,6 +141,7 @@ const CLOUD_SIZE = 42;
 // Pochopení, Fyzikální) má kameru dál, tečky se úměrně zvětší.
 const SIZE_REF_R = 4500;
 let _sizeK = 1;
+let _bodyK = 1; // zvětšení Země v aktuálním módu / 10 (Pochopení 1, Fyzikální 0,1)
 
 /**
  * Barva prachu podle vzdálenosti od středu: u mladé hvězdy teplý, rozžhavený
@@ -192,7 +206,8 @@ let _cloudR = 0;  // poloměr mraku (pro rázovou vlnu a záběr kamery)
 let _diskMax = 1; // vnější okraj disku
 let _sunR = 0;    // poloměr protohvězdy (updateFormationIntro)
 let _cam = null;  // poloha kamery (setFormationCamera)
-const NEAR_PX = 90;
+const NEAR_FRAC = 0.12; // tečka větší než tahle část výšky obrazu mizí
+const NEAR_REF = 1.207; // výška obrazu → px na jednotku ve vzdálenosti 1 (fov 45°)
 
 /** Poloha kamery — tečky disku těsně u ní se rozplynou (jinak mlha přes záběr). */
 export function setFormationCamera(p) { _cam = p; }
@@ -223,7 +238,11 @@ function initDisk(pool, anchors) {
   const rMin = Math.min(...zoneRadii);
   const rMax = Math.max(...zoneRadii);
   const diskMin = DISK_MIN_FACTOR * rMin;
-  const diskMax = DISK_MAX_FACTOR * rMax;
+  // Neptun ve filmu začíná blíž (filmMigration.js), disk ale sahal až tam, kde
+  // je dnes — proto dnešní poloměr dráhy.
+  const outer = entries.find((e) => e.radius === rMax);
+  const moved = anchors[outer.planetId].userData?.migration ?? 1;
+  const diskMax = (DISK_MAX_FACTOR * rMax) / moved;
   const rOf = (id) => entries.find((e) => e.planetId === id)?.radius;
   const snowR = rOf('mars') && rOf('jupiter') ? (rOf('mars') + rOf('jupiter')) / 2 : (rMin + rMax) / 3;
   _snowR = snowR;
@@ -255,6 +274,11 @@ function initDisk(pool, anchors) {
     zone: new Int32Array(n),      // -1 = sluneční zásoba, jinak index do entries
     gas: new Uint8Array(n),
     clear: new Uint8Array(n),     // 1 = odfoukne se při clearing
+    far: new Uint8Array(n),       // 1 = planetesimála za Neptunem
+    scatT: new Float32Array(n),   // kdy ji Neptun vystřelil (0 = ještě ne)
+    outer,
+    fresh: true, // první snímek: barva a velikost i po kolapsu (restartDisk)
+    rocky: entries.map((e) => ROCKY.has(e.planetId) && e.planetId !== 'mars'),
     alpha: new Float32Array(n),   // alpha v disku
     cr: new Float32Array(n),      // mrak: vodorovný poloměr, výška, poloměr/Rc
     cy: new Float32Array(n),
@@ -333,7 +357,8 @@ function initDisk(pool, anchors) {
         && Math.abs(dr - e.radius) < FEED_HALF_WIDTH * GAP_WIDTH * e.radius
         && Math.random() < FEED_PROB;
       const feeds = inner ? !S.gas[k] : near;
-      S.clear[k] = feeds ? 0 : 1;
+      S.far[k] = moved < 1 && !feeds && !S.gas[k] && dr > 1.05 * rMax ? 1 : 0;
+      S.clear[k] = feeds || S.far[k] ? 0 : 1;
       S.migStart[k] = feeds
         ? e.window.start + Math.random() * (e.window.end - e.window.start)
         : Infinity;
@@ -402,6 +427,8 @@ function updateDustFrame(pool, t, dt) {
   const front = t >= T_SHOCK && t < T_COLLAPSE + 1 ? shockFront(t) : null;
   const W = 0.12 * _cloudR;
   const n = S.idx.length;
+  const np = S.outer.anchorPos;
+  const neptuneR = Math.hypot(np.x, np.z);
   // Hloubka mezery každého obra: jádro ji otvírá už před viditelným růstem
   // planety a plně vyhloubí s koncem akrečního okna.
   for (const gp of S.gaps) {
@@ -418,7 +445,7 @@ function updateDustFrame(pool, t, dt) {
     const alphaDisk = S.alpha[k];
     const e = collapseProgress(t, S.c01[k]);
     let landed = 0;
-    if (zone !== -1 && t >= T_END) { releaseParticle(pool, k); continue; }
+    if (zone !== -1 && t >= T_END && !S.far[k]) { releaseParticle(pool, k); continue; }
     // Disk: poloměr po vytlačení prachu rostoucími obři (mezery a prstence).
     // Prach z mezery navíc ubývá (padá na planetu) — mezera je tmavší.
     let drNow = S.dr[k];
@@ -465,7 +492,7 @@ function updateDustFrame(pool, t, dt) {
       // Výška klesá rychleji než poloměr — mrak se zplošťuje do placky.
       const ey = Math.min(1, e * 1.6);
       y = S.cy[k] + (S.dy[k] - S.cy[k]) * ey;
-      if (e < 1) blendLook(pool, i, k, e, aEff);
+      if (e < 1 || S.fresh) blendLook(pool, i, k, e, aEff);
       else pool.alpha[i] = aEff;
     }
 
@@ -509,6 +536,34 @@ function updateDustFrame(pool, t, dt) {
           if (b >= 1 || t >= T_CLEAR_END) { releaseParticle(pool, k); continue; }
         }
       }
+      if (S.far[k] && t >= T_CLEAR) {
+        // Z hladkého disku zbudou jednotlivá ledová tělesa.
+        const b = Math.min(1, (t - T_CLEAR) / 4);
+        pool.size[i] = S.size[k] + (FAR_SIZE * _sizeK - S.size[k]) * b;
+        for (let c = 0; c < 3; c++) pool.color[3 * i + c] = S.color[3 * k + c] + (FAR_COLOR[c] - S.color[3 * k + c]) * b;
+        if (pool.soft) pool.soft[i] = DISK_SOFT * (1 - b);
+        let a = aEff + (FAR_ALPHA - aEff) * b;
+        if (t >= T_MIGRATE && !S.scatT[k] && neptuneR > (0.86 + 0.08 * S.sl[k]) * S.dr[k]) S.scatT[k] = t;
+        if (S.scatT[k]) {
+          const u = (t - S.scatT[k]) / SCATTER_SEC;
+          if (u >= 1) { releaseParticle(pool, k); continue; }
+          // Zhruba dvě třetiny ven, zbytek dovnitř k vnitřním planetám.
+          const f = S.lon[k] < 4.2 ? 1 + 1.5 * u * u : 1 - 0.6 * u * u * (3 - 2 * u);
+          x *= f; z *= f;
+          y += S.sl[k] * 0.35 * r * u;
+          a *= 1 - u * u;
+        }
+        // Co Neptun nerozmetal, zmizí se scénou (dnešní Kuiperův pás tu není).
+        a *= Math.min(1, (T_FAR_END - t) / 1.2);
+        pool.alpha[i] = Math.max(0, a);
+      }
+      const rock = !S.far[k] && !S.clear[k] && S.rocky[zone];
+      if (rock && t >= T_CLEAR) {
+        const b = Math.min(1, (t - T_CLEAR) / 5);
+        pool.size[i] = S.size[k] * Math.pow((ROCK_SIZE * _bodyK) / S.size[k], b);
+        pool.alpha[i] = aEff + (0.95 - aEff) * b;
+        if (pool.soft) pool.soft[i] = DISK_SOFT * (1 - b);
+      }
       // Akrece: prach zóny padá na rostoucí planetu a usadí se na jejím
       // povrchu — planeta roste jako koule z teček. Pevné těleso se z ní
       // vynoří až ke konci růstu (planetMeshScale) a prach se do něj rozplyne.
@@ -533,21 +588,23 @@ function updateDustFrame(pool, t, dt) {
         x = S.fromX[k] + (tx - S.fromX[k]) * f;
         y = S.fromY[k] + (ty - S.fromY[k]) * f;
         z = S.fromZ[k] + (tz - S.fromZ[k]) * f;
-        pool.size[i] = S.size[k] + (en.bodyR * DUST_BALL_DOT - S.size[k]) * f;
+        const from = rock ? pool.size[i] : S.size[k];
+        pool.size[i] = from + (en.bodyR * (rock ? ROCK_BALL_DOT : DUST_BALL_DOT) - from) * f;
         pool.alpha[i] = DUST_BALL_ALPHA * (1 - Math.max(0, fade));
       }
     }
     // Tečka těsně u kamery by zakryla záběr (přiblížení k tělesu uvnitř
-    // disku) — nad NEAR_PX px na obrazovce se rozplyne.
+    // disku) — nad NEAR_FRAC výšky obrazu se rozplyne.
     if (_cam) {
       const dist = Math.hypot(x - _cam.x, y - _cam.y, z - _cam.z);
-      const px = pool.size[i] * 900 / Math.max(dist, 1);
-      if (px > NEAR_PX) pool.alpha[i] *= Math.max(0, 1 - (px - NEAR_PX) / NEAR_PX);
+      const part = pool.size[i] * NEAR_REF / Math.max(dist, 1);
+      if (part > NEAR_FRAC) pool.alpha[i] *= Math.max(0, 2 - part / NEAR_FRAC);
     }
     pool.position[3 * i] = x;
     pool.position[3 * i + 1] = y;
     pool.position[3 * i + 2] = z;
   }
+  S.fresh = false;
   pool.posAttr.needsUpdate = true;
   pool.alphaAttr.needsUpdate = true;
   pool.colorAttr.needsUpdate = true;
@@ -641,8 +698,8 @@ function emitAccretion(pool, currentTime, anchors, imageData) {
  */
 export function updateFormationIntro(pool, currentTime, dt, anchors, imageData, sunR = 0) {
   _sunR = sunR;
-  if (currentTime >= T_END + SHELL_FADE) {
-    // Slunce zažehlo — zbytek prachu je pryč (rozmetaný, pohlcený).
+  if (currentTime >= T_FAR_END) {
+    // Zbytek prachu je pryč (rozmetaný, pohlcený).
     if (S) releaseAll(pool);
     return;
   }
@@ -656,10 +713,14 @@ export function updateFormationIntro(pool, currentTime, dt, anchors, imageData, 
     e.bodyR = (PLANET_BY_ID[e.planetId]?.radiusPx ?? 1) * (a.userData?.spin?.scale?.x ?? 1);
   }
   updateDustFrame(pool, currentTime, dt);
+  _bodyK = (anchors.earth?.userData?.spin?.scale?.x ?? 10) / 10;
   if (currentTime >= ACCRETION_START) emitAccretion(pool, currentTime, anchors, imageData);
 }
 
 const ACCRETION_START = Math.min(...ACCRETION_WINDOWS.map((w) => w.start));
+
+/** Změna měřítka uprostřed filmu: prach se v příštím snímku rozmístí znovu. */
+export function restartDisk(pool) { releaseAll(pool); }
 
 export function resetFormationIntro(pool) {
   if (pool && S) releaseAll(pool);

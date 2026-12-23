@@ -124,3 +124,17 @@ test('parabolicArcPos: vyklenutí ve směru normály (i dolů)', () => {
   const mid = parabolicArcPos(A, B, 2, 0.5, { x: 0, y: -1, z: 0 });
   assert.ok(Math.abs(mid.y + 12) < 1e-9, `y = ${mid.y}`);
 });
+
+test('překryté skvrny po sobě nenechají tmavý flek', () => {
+  const sunMesh = makeSunMesh();
+  const pool = makeMockPool(200);
+  const act = createSunActivity({ sunOwner: 0, sunRadius: 1, seed: 42, sunMesh });
+  const col = sunMesh.geometry.attributes.color.array;
+  // Skvrny přes celý pás, ať se jistě překrývají, narozené v různou dobu.
+  for (let t = 0; t < 400; t += 1) {
+    if (t < 300 && t % 3 === 0) act._spawnSunspot(t);
+    act.update(pool, t, 1, { intensity: 'high' });
+  }
+  const live = new Set(act._activeSpots().flatMap((s) => s.faces));
+  for (let f = 0; f < col.length / 9; f++) if (!live.has(f)) assert.equal(col[9 * f], 1, `face ${f}`);
+});

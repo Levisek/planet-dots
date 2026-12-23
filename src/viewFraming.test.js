@@ -52,3 +52,16 @@ test('createViewFraming: bod v cíli pohledu se promítne posunutý o dy, po zru
   assert.equal(camera.view === null || camera.view.enabled === false, true);
   assert.ok(Math.abs(camera.aspect - 0.5) < 1e-12);
 });
+
+test('createViewFraming: posun nezmění velikost tělesa', () => {
+  const camera = new THREE.PerspectiveCamera(45, 390 / 780, 1, 1000);
+  camera.position.set(0, 0, 100);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const widthPx = () => (new THREE.Vector3(10, 0, 0).project(camera).x - new THREE.Vector3(0, 0, 0).project(camera).x) * 195;
+  const before = widthPx();
+  const f = createViewFraming({ camera, getSize: () => ({ w: 390, h: 780 }) });
+  f.setShift({ dx: 0, dy: -90 });
+  for (let i = 0; i < 60; i++) f.update(0.05);
+  assert.ok(Math.abs(widthPx() - before) < 0.01, `${widthPx()} místo ${before}`);
+});

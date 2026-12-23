@@ -3,6 +3,7 @@ import { ASTEROID_BELT } from './asteroids.js';
 import { auToDisplayRadius } from './planetOrbits.js';
 import { isFyzikalni, onModeChange } from './simMode.js';
 
+const MAX_PEBBLE_PX = 6;
 const AU_TO_DISPLAY_REAL = 3846; // linear AU mapping per planets.js V4.2 spec
 
 function auToDisplayMode(au) {
@@ -79,7 +80,20 @@ export function createAsteroidBelt(scene) {
     opacity: 0.7,
   });
 
+  // Kamínky, ne čtverce: osmiúhelník jako ostatní tečky a strop velikosti —
+  // v detailu u pásu byl jinak každý kamínek šedý čtverec přes desítky px.
+  material.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>',
+      `gl_PointSize = min(gl_PointSize, ${(MAX_PEBBLE_PX * Math.min(globalThis.devicePixelRatio || 1, 2)).toFixed(1)});\n#include <fog_vertex>`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>',
+      `vec2 q = abs(gl_PointCoord - vec2(0.5));
+      if (max(max(q.x, q.y), (q.x + q.y) * 0.7071068) > 0.5) discard;
+      #include <clipping_planes_fragment>`);
+  };
+
   const points = new THREE.Points(geometry, material);
+  // Obal z prvního snímku by po přepnutí do Fyzikálního (pás 4× větší) pás skrýval.
+  points.frustumCulled = false;
   scene.add(points);
 
   // Poloměr podle módu (cache, přepočet při změně simMode) + úhlová

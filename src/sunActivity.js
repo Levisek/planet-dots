@@ -76,6 +76,7 @@ export function createSunActivity({ sunOwner = 0, sunRadius: sunRadius0 = 1, see
   // → skvrny nebyly nikdy vidět. Mesh je non-indexed icosphere, 3 vrcholy
   // na face se stejnou barvou; pracuje se v lokálním frame meshe, takže
   // skvrna rotuje se Sluncem.
+  let _clean = null; // barvy povrchu bez skvrn
   let _faceDirs = null; // Float32Array faces×3 — jednotkové směry těžišť
 
   function faceDirs() {
@@ -128,12 +129,12 @@ export function createSunActivity({ sunOwner = 0, sunRadius: sunRadius0 = 1, see
       if (w > 0) { faces.push(f); weights.push(w); }
     }
     if (faces.length === 0) return null;
+    // Čistý povrch, ne aktuální barvy: skvrna přes jinou skvrnu by si uložila
+    // ztmavený stav a po zániku ho tam nechala natrvalo.
+    _clean ??= colorAttr.array.slice();
     const origColors = new Float32Array(faces.length * 3);
     for (let j = 0; j < faces.length; j++) {
-      const v = 3 * faces[j];
-      origColors[3 * j] = colorAttr.getX(v);
-      origColors[3 * j + 1] = colorAttr.getY(v);
-      origColors[3 * j + 2] = colorAttr.getZ(v);
+      origColors.set(_clean.subarray(9 * faces[j], 9 * faces[j] + 3), 3 * j);
     }
     const spot = {
       faces,
@@ -147,7 +148,8 @@ export function createSunActivity({ sunOwner = 0, sunRadius: sunRadius0 = 1, see
     return spot;
   }
 
-  function paintSpot(spot, k) {
+  /** keepDarker: kde už je jiná skvrna tmavší, nechat ji. */
+  function paintSpot(spot, k, keepDarker = false) {
     const arr = sunMesh.geometry.attributes.color.array;
     for (let j = 0; j < spot.faces.length; j++) {
       const kk = k * spot.weights[j];
@@ -155,6 +157,7 @@ export function createSunActivity({ sunOwner = 0, sunRadius: sunRadius0 = 1, see
       const g = spot.origColors[3 * j + 1] + (SUNSPOT_COLOR[1] - spot.origColors[3 * j + 1]) * kk;
       const b = spot.origColors[3 * j + 2] + (SUNSPOT_COLOR[2] - spot.origColors[3 * j + 2]) * kk;
       const base = 9 * spot.faces[j];
+      if (keepDarker && arr[base] < r) continue;
       for (let v = 0; v < 3; v++) {
         arr[base + 3 * v] = r; arr[base + 3 * v + 1] = g; arr[base + 3 * v + 2] = b;
       }
@@ -317,17 +320,15 @@ export function createSunActivity({ sunOwner = 0, sunRadius: sunRadius0 = 1, see
       lastSpawnAt = time;
     }
 
-    const spotsDirty = activeSpots.length > 0;
-    for (let s = activeSpots.length - 1; s >= 0; s--) {
-      const spot = activeSpots[s];
-      if (time > spot.deathAt) {
-        paintSpot(spot, 0); // vrátit původní barvy
-        activeSpots.splice(s, 1);
-      } else {
-        paintSpot(spot, intensityAt(spot, time));
-      }
+    // Přemalovat jen při změně: ustálená skvrna (20 z 31 s) by jinak každý
+    // snímek posílala na GPU 3 MB barev celého Slunce.
+    const levels = activeSpots.map((spot) => (time > spot.deathAt ? 0 : Math.round(intensityAt(spot, time) * 60) / 60));
+    if (activeSpots.some((spot, s) => spot.painted !== levels[s])) {
+      for (const spot of activeSpots) paintSpot(spot, 0); // překryvy: nejdřív čistý povrch
+      activeSpots.forEach((spot, s) => { paintSpot(spot, levels[s], true); spot.painted = levels[s]; });
+      sunMesh.geometry.attributes.color.needsUpdate = true;
     }
-    if (spotsDirty) sunMesh.geometry.attributes.color.needsUpdate = true;
+    for (let s = activeSpots.length - 1; s >= 0; s--) if (time > activeSpots[s].deathAt) activeSpots.splice(s, 1);
     pool.colorAttr.needsUpdate = true;
     if (pool.posAttr) pool.posAttr.needsUpdate = true;
     if (pool.alphaAttr) pool.alphaAttr.needsUpdate = true;

@@ -6,7 +6,7 @@
   <!-- CSP: sha256 hash kryje inline importmap (parser normalizuje CRLF na LF) — při změně importmapy přegeneruj:
        node -e "const s=require('fs').readFileSync('index.html','utf8').replace(/\r\n/g,'\n');const a=s.indexOf('<scr'+'ipt type=\"importmap\">')+25;console.log('sha256-'+require('crypto').createHash('sha256').update(s.slice(a,s.indexOf('</'+'script>',a))).digest('base64'))" -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Qvtpj9dqbDfT3CyUqh/xkOt4IWsXO+QZHOTOi7vn2Mo='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'" />
-  <title>Dots — Solar System</title>
+  <title>Dots: Sluneční soustava z teček</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <style>
     /* Press Start 2P v16 — self-hosted (offline + žádný IP leak na Google), OFL licence */
@@ -56,7 +56,7 @@
       width: 360px;
       max-height: calc(100vh - 124px);
       overflow-y: auto;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.94); /* dráhy pod textem nesmí prosvítat */
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 8px;
       color: #eee;
@@ -108,17 +108,6 @@
       padding: 4px;
       border-left: 2px solid #cccc88;
     }
-    #infoPanel .scaleToggle {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255,255,255,0.15);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 8px;
-    }
-    #infoPanel .scaleToggle input { cursor: pointer; transform: scale(1.3); }
-    #infoPanel .scaleHint { color: #888; font-size: 7px; margin-top: 4px; text-align: right; line-height: 1.6; }
     .moonLabel {
       position: fixed;
       pointer-events: none;
@@ -155,12 +144,12 @@
     .planetLabel:hover { color: #fff; }
     #bodyList {
       position: fixed;
-      top: 50%;
+      top: 12px;
       left: 12px;
-      transform: translateY(-50%);
-      max-height: 90vh;
+      box-sizing: border-box;
+      max-height: calc(100vh - 60px); /* pod ním nápověda kláves */
       overflow-y: auto;
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(0, 0, 0, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.1);
       padding: 10px 12px;
       font: 8px/1.6 'Press Start 2P', monospace;
@@ -171,7 +160,9 @@
     #bodyList .group { color: #666; margin-top: 8px; font-size: 7px; }
     #bodyList .group:first-child { margin-top: 0; }
     #bodyList .item { cursor: pointer; padding: 3px 6px; transition: color 0.1s, background 0.1s; }
+    #bodyList .item.moon { padding-left: 14px; font-size: 7px; color: #888; }
     #bodyList .item:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    #bodyList .item:focus-visible { outline: 1px solid #ffc850; outline-offset: -1px; }
     #bodyList .item.active { color: #ffc850; background: rgba(255, 200, 80, 0.12); }
     #time-controls {
       position: fixed;
@@ -267,7 +258,7 @@
       font-family: inherit;
       font-size: 8px;
       padding: 3px 4px;
-      max-width: 150px;
+      max-width: 190px;
     }
     #time-controls #date-range-note {
       font-size: 7px;
@@ -283,21 +274,6 @@
     #time-controls #detail-rate-note:empty { display: none; }
     #time-controls.formation-locked {
       opacity: 0.4;
-    }
-    #formation-label {
-      position: fixed;
-      top: 42px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #ffdd88;
-      font: 9px/1.4 'Press Start 2P', monospace;
-      letter-spacing: 0.04em;
-      text-align: center;
-      white-space: nowrap;
-      text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
-      pointer-events: none;
-      user-select: none;
-      z-index: 50;
     }
     /* Prohlídka (tour.js, tourPanel.js): popisek zastávky dole uprostřed.
        Písmo roste se šířkou okna — na televizi se čte z gauče. */
@@ -342,6 +318,7 @@
        seznam přes celou levou půlku scény). */
     @media (max-width: 700px) {
       #hud { display: none; }
+      .moonLabel .dist { display: none; } /* jinak popisky leží přes planetu */
       #bodyListToggle {
         display: block; position: fixed; top: 48px; left: 12px; z-index: 12;
         background: rgba(0,0,0,0.7); color: #aaa; border: 1px solid #444; padding: 6px 10px;
@@ -349,7 +326,7 @@
       }
       #bodyListToggle[aria-expanded="true"] { color: #ffc850; border-color: #ffc850; }
       #bodyList {
-        display: none; top: 80px; transform: none;
+        display: none; top: 80px;
         max-height: calc(100vh - 200px);
         background: rgba(0, 0, 0, 0.88); /* přes popisky planet */
       }
@@ -396,18 +373,17 @@
   <main aria-label="3D vizualizace sluneční soustavy">
     <canvas id="canvas"></canvas>
   </main>
-  <div id="hud">Space pauza · P prohlídka</div>
+  <div id="hud">Mezerník pauza<br>P prohlídka</div>
   <div id="stats" hidden>fps — · tick — ms · rot — ms</div>
-  <div id="formation-label"></div>
   <div id="tooltip"></div>
   <div id="infoPanel"></div>
   <div id="tourCaption" role="region" aria-label="Prohlídka"></div>
   <div id="filmCaption" role="region" aria-label="Vznik soustavy"></div>
   <div id="moonLabels"></div>
   <div id="topToggles" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:11;">
-    <button id="modePochopeni" class="topBtn active" data-mode="pochopeni" title="Vizuálně srozumitelný režim — komprese vzdáleností a period">POCHOPENÍ</button>
-    <button id="modeFyzikalni" class="topBtn" data-mode="fyzikalni" title="Fyzikálně přesný — real proporce vzdáleností a period">FYZIKÁLNÍ</button>
-    <button id="toggleLighting" class="topBtn" title="Přepne realistické osvětlení (den/noc strana)">STÍNY: VYP</button>
+    <button id="modePochopeni" class="topBtn active" data-mode="pochopeni" title="Přehledné měřítko: vzdálenosti jsou stlačené a planety zvětšené">POCHOPENÍ</button>
+    <button id="modeFyzikalni" class="topBtn" data-mode="fyzikalni" title="Skutečné poměry vzdáleností, planety zůstávají zvětšené">FYZIKÁLNÍ</button>
+    <button id="toggleLighting" class="topBtn" title="Osvětlení Sluncem: denní a noční strana">STÍNY: VYP</button>
     <button id="replayFilm" class="topBtn" disabled title="Film o vzniku sluneční soustavy">VZNIK</button>
     <button id="toggleTour" class="topBtn" disabled title="Prohlídka soustavy se zastávkami (klávesa P, šipky mezi zastávkami)">PROHLÍDKA</button>
   </div>

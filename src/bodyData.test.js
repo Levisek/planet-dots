@@ -168,3 +168,20 @@ test('Sinope a Pasiphae existují v MOONS s retrograde inc', () => {
   assert.ok(sinope.inclinationDeg > 90);
   assert.ok(pasiphae.inclinationDeg > 90);
 });
+
+test('gravitace odpovídá hmotnosti a průměru (Hyperion měl hmotnost 7× vedle)', () => {
+  const EXP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const num = (s) => parseFloat(s.replace(/[~\s\u00a0]/g, '').replace(',', '.'));
+  let checked = 0;
+  for (const [id, b] of Object.entries(BODY_DATA)) {
+    const f = (l) => b.fields.find((x) => x.label === l)?.value;
+    const m = f('Hmota')?.match(/([\d,]+)×10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/);
+    if (!m || !f('Gravitace')) continue;
+    const kg = num(m[1]) * 10 ** Number([...m[2]].map((c) => EXP.indexOf(c)).join(''));
+    const g = (6.674e-11 * kg) / (num(f('Průměr')) * 500) ** 2;
+    const ratio = g / num(f('Gravitace'));
+    assert.ok(ratio > 0.8 && ratio < 1.25, `${id}: v textu ${f('Gravitace')}, z hmotnosti ${g.toPrecision(2)}`);
+    checked++;
+  }
+  assert.ok(checked > 28, `zkontrolováno jen ${checked} těles`);
+});

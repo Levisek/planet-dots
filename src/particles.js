@@ -9,6 +9,7 @@ const _tmpVec3 = new THREE.Vector3();
 const FLIGHT_COLOR_EASE = 0.35;
 
 const VERTEX_SHADER = /* glsl */ `
+uniform float uPxPerUnit;
 attribute vec3 aColor;
 attribute float aSize;
 attribute float aAlpha;
@@ -28,7 +29,7 @@ void main() {
   }
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = aSize * (900.0 / -mv.z);
+  gl_PointSize = aSize * (uPxPerUnit / -mv.z);
 }
 `;
 
@@ -122,7 +123,12 @@ export class ParticlePool {
     geometry.setAttribute('aSoft', this.softAttr);
     this.geometry = geometry;
 
+    // Pixelů na jednotku scény ve vzdálenosti 1 (setViewport). Dřív pevných
+    // 900, což sedělo jen na okno vysoké ~745 px: na telefonu s jemným
+    // displejem i na televizi byly tečky menší, než mají, a disk zrnitý.
+    this.pxPerUnit = 900;
     this.material = new THREE.ShaderMaterial({
+      uniforms: { uPxPerUnit: { value: this.pxPerUnit } },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
@@ -176,6 +182,12 @@ export class ParticlePool {
   _spawnSize(ownerIdx, finalPhase, requested) {
     const cur = this.ownerSize[ownerIdx];
     return cur > 0 && finalPhase !== PHASE.ON_RING ? cur : requested;
+  }
+
+  /** Výška kreslicí plochy (px zařízení) a svislý zorný úhel kamery (°). */
+  setViewport(bufferHeight, fovDeg) {
+    this.pxPerUnit = bufferHeight / (2 * Math.tan((fovDeg * Math.PI) / 360));
+    this.material.uniforms.uPxPerUnit.value = this.pxPerUnit;
   }
 
   flushAll() {

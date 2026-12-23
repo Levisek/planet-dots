@@ -63,7 +63,7 @@ export function updateMoonWind(pool, currentTime, dt, planetAnchors, moonAnchors
   // neodkryl) a Oberon 691 z 10 242. Progress se clampuje na 1, takže
   // dokončená fáze doemituje zbytek hned v prvním frame po svém konci.
   for (const ph of PHASES) {
-    if (!ph.id.endsWith('_moons') || !ph.parentId) continue;
+    if (!ph.id.endsWith('_moons') || !ph.parentId || ph.noDots) continue;
     if (currentTime < ph.start || ph._done) continue;
     emitMoonPhase(pool, ph, currentTime, planetAnchors, moonAnchors, planetImageData, moonImageData);
   }

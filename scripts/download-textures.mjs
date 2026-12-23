@@ -30,9 +30,10 @@ const ROOT = path.resolve(__dirname, '..');
 const TEXDIR = path.join(ROOT, 'textures');
 await fs.mkdir(TEXDIR, { recursive: true });
 
-// Wikimedia vyžaduje identifying UA s contact info (jinak rate-limit 429).
+// Wikimedia chce v User-Agent kontakt (jinak rate-limit 429) — repo je veřejné,
+// proto se bere z prostředí: DOTS_KONTAKT="…" node scripts/download-textures.mjs
 // https://meta.wikimedia.org/wiki/User-Agent_policy
-const UA = 'dots-edu/1.0 (education project; contact: martas.levis@gmail.com)';
+const UA = `dots-edu/1.0 (education project${process.env.DOTS_KONTAKT ? `; contact: ${process.env.DOTS_KONTAKT}` : ''})`;
 const MAX_DIM = 2048;
 
 const sss = (name) => `https://www.solarsystemscope.com/textures/download/2k_${name}.jpg`;

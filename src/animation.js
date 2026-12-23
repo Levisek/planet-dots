@@ -97,7 +97,7 @@ export function formatAge(years) {
 export const ACCRETION_WINDOWS = [
   { planetId: 'mercury', start: 44,   end: 50 },
   { planetId: 'venus',   start: 45,   end: 51.5 },
-  { planetId: 'earth',   start: 46,   end: 53 },
+  { planetId: 'earth',   start: 46,   end: 51.8 },
   { planetId: 'mars',    start: 31,   end: 35 },
   { planetId: 'jupiter', start: 28,   end: 32 },
   { planetId: 'saturn',  start: 29.5, end: 34 },
@@ -106,9 +106,10 @@ export const ACCRETION_WINDOWS = [
 ];
 
 // Měsíce: pravidelné měsíce obrů vznikají v jejich vlastních discích ještě
-// s plynem; Měsíc až po srážce s Theiou; Triton je zachycený při stěhování.
+// s plynem; Měsíc až po srážce s Theiou (skládá se z trosek ve filmTheia.js,
+// proto bez teček — noDots); Triton je zachycený při stěhování.
 export const PHASES = [
-  { start: 66.0, end: 69.0, id: 'earth_moons',   parentId: 'earth' },
+  { start: 67.8, end: 69.4, id: 'earth_moons',   parentId: 'earth', noDots: true },
   { start: 52.0, end: 53.0, id: 'mars_moons',    parentId: 'mars' },
   { start: 35.0, end: 37.0, id: 'jupiter_moons', parentId: 'jupiter' },
   { start: 36.0, end: 38.5, id: 'saturn_moons',  parentId: 'saturn' },

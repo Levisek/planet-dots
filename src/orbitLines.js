@@ -41,6 +41,9 @@ function sampleOrbitCurve(body, baseDate, segments) {
   return points;
 }
 
+/** Dnešní dráha planety (film: filmMigration.js ji zmenšuje na původní). */
+export const samplePlanetOrbit = (planet) => sampleOrbitCurve(planet, new Date(), SEGMENTS);
+
 const ORBIT_OPACITY = 0.6; // dráhy musí být čitelné i z celkového pohledu (mřížka pod nimi)
 
 export function createOrbitLines(scene) {

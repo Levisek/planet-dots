@@ -177,6 +177,9 @@ export function createSky(scene, { pixelRatio = 1 } = {}) {
     update(camera) {
       points.position.copy(camera.position);
     },
+    setPixelRatio(r) {
+      material.uniforms.uPixelRatio.value = r;
+    },
     setOpacity(a) {
       material.uniforms.uOpacity.value = a;
     },

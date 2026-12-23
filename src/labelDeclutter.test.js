@@ -43,3 +43,13 @@ test('declutter: když se nevejde mimo překážku, skryje se', () => {
   const out = declutter(items, { obstacles: [{ x: 100, y: 100, r: 200 }] });
   assert.equal(out[0].hidden, true);
 });
+
+test('popisek tělesa u kraje okna se přisune dovnitř, těleso mimo okno nechá být', () => {
+  const bounds = { l: 4, r: 386 };
+  const it = { x: 380, y: 100, w: 60, h: 10, priority: 1 };
+  const [a] = declutter([it], { bounds });
+  assert.equal(a.hidden, false);
+  assert.equal(it.x + a.dx + it.w / 2, bounds.r);
+  const [b] = declutter([{ ...it, x: 460 }], { bounds });
+  assert.equal(b.dx ?? 0, 0);
+});

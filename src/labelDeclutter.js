@@ -12,10 +12,11 @@
  * @param opts.obstacles — kotouče těles na obrazovce `{x, y, r}`; popisek na
  *   žádný z nich nesmí zasáhnout (ani na vlastní, ani na cizí, ani na Slunce).
  *   Zkouší se řádky nahoru 0..maxShift, pak (záporný shift) dolů.
+ * @param opts.bounds — `{ l, r }` okraje okna; popisek tělesa u kraje se přisune dovnitř.
  * @returns {Array<{shift:number, hidden:boolean}>} ve stejném pořadí jako items;
  *   shift = počet řádků nahoru (záporný = dolů).
  */
-export function declutter(items, { maxShift = 2, gap = 3, obstacles = [] } = {}) {
+export function declutter(items, { maxShift = 2, gap = 3, obstacles = [], bounds = null } = {}) {
   const order = items.map((_, i) => i)
     .sort((a, b) => items[b].priority - items[a].priority || a - b);
   const placed = [];
@@ -35,7 +36,11 @@ export function declutter(items, { maxShift = 2, gap = 3, obstacles = [] } = {})
       const dy = it.disc.y - 0.5 * it.h - (it.y - 1.8 * it.h);
       cands.push([0, side, dy], [0, -side, dy]);
     }
-    for (const [s, dx, dy] of cands) {
+    // Těleso je vidět, ale popisek by přetekl přes okraj (telefon: „NEPT“).
+    const inView = bounds && it.x > bounds.l && it.x < bounds.r;
+    for (const [s, dx0, dy] of cands) {
+      let dx = dx0;
+      if (inView) dx = Math.max(bounds.l - it.x + it.w / 2, Math.min(bounds.r - it.x - it.w / 2, dx));
       const box = {
         l: it.x - it.w / 2 + dx,
         r: it.x + it.w / 2 + dx,
@@ -122,7 +127,8 @@ function sizeOf(el) {
 export function applyDeclutter(entries, opts) {
   const items = entries.map((e) => ({ x: e.x, y: e.y, priority: e.priority, disc: e.disc, ...sizeOf(e.el) }));
   const obstacles = [...(opts?.obstacles ?? []), ...entries.map((e) => e.disc).filter(Boolean)];
-  const out = declutter(items, { ...opts, obstacles });
+  const bounds = { l: 4, r: window.innerWidth - 4 };
+  const out = declutter(items, { bounds, ...opts, obstacles });
   const gap = opts?.gap ?? 3;
   entries.forEach((e, i) => {
     const { shift, hidden, dx = 0, dy = 0 } = out[i];

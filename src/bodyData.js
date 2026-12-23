@@ -1,4 +1,4 @@
-// BODY_DATA — 28 těles, česká edukační data pro detail view info panel.
+// BODY_DATA — 38 těles, česká edukační data pro detail view info panel.
 // Zdroje: NASA Solar System Exploration + cs.wikipedia.org (psáno ručně, 2026-04).
 // Hodnoty jsou reprezentativní / zaokrouhlené pro čitelnost, ne přesné na desetinné místo.
 
@@ -18,7 +18,7 @@ export const BODY_DATA = {
       { label: 'Vzdálenost od Země', value: '149,6 mil. km (1 AU)' },
       { label: 'Sluneční cyklus', value: '~11 let (skvrny)' },
     ],
-    funFact: 'Světlo ze Slunce k nám letí 8 minut a 20 sekund — když se Slunce právě podívalo, na Zemi ještě svítí jeho minulost.',
+    funFact: 'Světlo ze Slunce k nám letí 8 minut a 20 sekund. Kdyby teď zhaslo, na obloze by svítilo ještě přes osm minut.',
   },
 
   mercury: {
@@ -28,7 +28,7 @@ export const BODY_DATA = {
     fields: [
       { label: 'Průměr', value: '4 879 km' },
       { label: 'Hmota', value: '3,30×10²³ kg (0,055× Země)' },
-      { label: 'Den', value: '58,6 pozemských dní' },
+      { label: 'Otočka kolem osy', value: '58,6 pozemských dní' },
       { label: 'Rok', value: '88 pozemských dní' },
       { label: 'Počet měsíců', value: '0' },
       { label: 'Atmosféra', value: 'prakticky žádná' },
@@ -36,7 +36,7 @@ export const BODY_DATA = {
       { label: 'Gravitace', value: '3,7 m/s²' },
       { label: 'Vzdálenost od Slunce', value: '57,9 mil. km' },
     ],
-    funFact: 'Den na Merkuru trvá dvakrát déle než jeho rok — než se jednou otočí kolem osy, stihne dvakrát oběhnout Slunce.',
+    funFact: 'Od východu Slunce k dalšímu tu uplyne 176 pozemských dní, tedy dva merkurovské roky. Za tu dobu se planeta otočí kolem osy třikrát.',
   },
 
   venus: {
@@ -54,7 +54,7 @@ export const BODY_DATA = {
       { label: 'Gravitace', value: '8,87 m/s²' },
       { label: 'Vzdálenost od Slunce', value: '108,2 mil. km' },
     ],
-    funFact: 'Na Venuši Slunce vychází na západě a zapadá na východě — planeta se otáčí opačným směrem než ostatní.',
+    funFact: 'Na Venuši Slunce vychází na západě a zapadá na východě. Otáčí se opačně než většina planet.',
   },
 
   earth: {
@@ -68,7 +68,7 @@ export const BODY_DATA = {
       { label: 'Rok', value: '365,25 dne' },
       { label: 'Počet měsíců', value: '1 (Luna)' },
       { label: 'Atmosféra', value: '78 % dusík, 21 % kyslík' },
-      { label: 'Povrchová teplota', value: '−89 až +58 °C (průměr 15 °C)' },
+      { label: 'Povrchová teplota', value: '−89 až +57 °C (průměr 15 °C)' },
       { label: 'Gravitace', value: '9,81 m/s²' },
       { label: 'Vzdálenost od Slunce', value: '149,6 mil. km (1 AU)' },
     ],
@@ -90,7 +90,7 @@ export const BODY_DATA = {
       { label: 'Gravitace', value: '3,71 m/s²' },
       { label: 'Vzdálenost od Slunce', value: '227,9 mil. km' },
     ],
-    funFact: 'Olympus Mons na Marsu je nejvyšší známá hora sluneční soustavy — 22 km vysoká, třikrát vyšší než Everest.',
+    funFact: 'Olympus Mons je nejvyšší sopka sluneční soustavy. Měří 22 km, dvaapůlkrát víc než Everest.',
   },
 
   jupiter: {
@@ -111,7 +111,7 @@ export const BODY_DATA = {
       { label: 'Gravitace', value: '24,8 m/s²' },
       { label: 'Vzdálenost od Slunce', value: '778,3 mil. km' },
     ],
-    funFact: 'Velká rudá skvrna je bouře větší než Země, která zuří už přes 350 let.',
+    funFact: 'Velká rudá skvrna je bouře větší než Země. Pozorujeme ji nejméně od roku 1831 a pomalu se zmenšuje.',
   },
 
   saturn: {
@@ -147,7 +147,7 @@ export const BODY_DATA = {
       { label: 'Gravitace', value: '8,87 m/s²' },
       { label: 'Vzdálenost od Slunce', value: '2,87 mld. km' },
     ],
-    funFact: 'Uran rotuje téměř přesně na boku — jeho osa je nakloněná 98°, takže na pólech trvá léto 42 pozemských let.',
+    funFact: 'Osa Uranu je skloněná o 98°, planeta leží na boku. Každý pól má 42 let světlo a pak 42 let tmu.',
   },
 
   neptune: {
@@ -183,7 +183,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Země' },
       { label: 'Objevitel', value: 'pozorovaná od pravěku' },
     ],
-    funFact: 'Luna se od Země vzdaluje o 3,8 cm ročně — když vymřeli dinosauři, byla o 2,5 km blíž než dnes.',
+    funFact: 'Luna se od Země vzdaluje o 3,8 cm ročně. Když vymřeli dinosauři, byla asi o 2 500 km blíž než dnes.',
   },
 
   phobos: {
@@ -201,7 +201,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Mars' },
       { label: 'Objevitel', value: 'Asaph Hall, 1877' },
     ],
-    funFact: 'Phobos spadne za 50 milionů let na Mars — jeho orbita se spirálou blíží k planetě.',
+    funFact: 'Phobos se po spirále blíží k Marsu. Zhruba za 50 milionů let na něj spadne, nebo se rozpadne na prstenec.',
   },
 
   deimos: {
@@ -210,7 +210,7 @@ export const BODY_DATA = {
     tagline: 'Menší a vzdálenější marsovský měsíc.',
     fields: [
       { label: 'Průměr', value: '12 km' },
-      { label: 'Hmota', value: '1,48×10¹⁵ kg' },
+      { label: 'Hmota', value: '1,44×10¹⁵ kg' },
       { label: 'Den', value: '30 h (tidálně zamčeno)' },
       { label: 'Vzdálenost od Marsu', value: '23 463 km' },
       { label: 'Atmosféra', value: 'žádná' },
@@ -291,7 +291,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Jupiter' },
       { label: 'Objevitel', value: 'Galileo Galilei, 1610' },
     ],
-    funFact: 'Callisto má nejhustěji pokrátrovaný povrch ve sluneční soustavě — je jako kosmický záznamník historie.',
+    funFact: 'Callisto má povrch nejhustěji posetý krátery z celé sluneční soustavy. Skoro nic ho od vzniku nepřetvořilo.',
   },
 
   sinope: {
@@ -301,33 +301,33 @@ export const BODY_DATA = {
     fields: [
       { label: 'Průměr', value: '~38 km' },
       { label: 'Hmota', value: '~7,5×10¹⁶ kg' },
-      { label: 'Den', value: 'neznámý (pravděpodobně tidálně zamčeno)' },
+      { label: 'Den', value: '13,2 hodiny' },
       { label: 'Vzdálenost od Jupitera', value: '23 939 000 km' },
       { label: 'Atmosféra', value: 'žádná' },
       { label: 'Povrchová teplota', value: '~−200 °C' },
-      { label: 'Gravitace', value: '~0,004 m/s²' },
+      { label: 'Gravitace', value: '~0,014 m/s²' },
       { label: 'Mateřská planeta', value: 'Jupiter' },
       { label: 'Objevitel', value: 'Seth Barnes Nicholson, 1914' },
     ],
-    funFact: 'Sinope a Pasiphae patří do Pasiphae group — skupiny irregular Jupiterových měsíců s podobnými retrográdními orbitami, které byly všechny pravděpodobně zachyceny z asteroidového pásu.',
+    funFact: 'Sinope obíhá Jupiter pozpátku a v obrovské dálce. Patří do skupiny pojmenované po Pasiphae, nejspíš zachycených těles a jejich úlomků.',
   },
 
   pasiphae: {
     name: 'Pasiphae',
     kind: 'moon',
-    tagline: 'Vzdálený retrográdní měsíc Jupitera, vedoucí člen Pasiphae group.',
+    tagline: 'Vzdálený retrográdní měsíc Jupitera, největší ze své skupiny.',
     fields: [
       { label: 'Průměr', value: '~60 km' },
       { label: 'Hmota', value: '~3×10¹⁷ kg' },
-      { label: 'Den', value: 'neznámý (pravděpodobně tidálně zamčeno)' },
+      { label: 'Den', value: 'neznámý' },
       { label: 'Vzdálenost od Jupitera', value: '23 624 000 km' },
       { label: 'Atmosféra', value: 'žádná' },
       { label: 'Povrchová teplota', value: '~−200 °C' },
-      { label: 'Gravitace', value: '~0,007 m/s²' },
+      { label: 'Gravitace', value: '~0,02 m/s²' },
       { label: 'Mateřská planeta', value: 'Jupiter' },
       { label: 'Objevitel', value: 'Philibert Jacques Melotte, 1908' },
     ],
-    funFact: 'Sinope a Pasiphae patří do Pasiphae group — skupiny irregular Jupiterových měsíců s podobnými retrográdními orbitami, které byly všechny pravděpodobně zachyceny z asteroidového pásu.',
+    funFact: 'Pasiphae dala jméno celé skupině měsíců, které obíhají Jupiter pozpátku. Nejspíš jsou to úlomky jednoho zachyceného tělesa.',
   },
 
   titan: {
@@ -351,7 +351,7 @@ export const BODY_DATA = {
   rhea: {
     name: 'Rhea',
     kind: 'moon',
-    tagline: 'Druhý největší saturnův měsíc.',
+    tagline: 'Druhý největší Saturnův měsíc.',
     fields: [
       { label: 'Průměr', value: '1 527 km' },
       { label: 'Hmota', value: '2,31×10²¹ kg' },
@@ -363,7 +363,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Saturn' },
       { label: 'Objevitel', value: 'Giovanni Cassini, 1672' },
     ],
-    funFact: 'Rhea je pravděpodobně jediný známý měsíc s vlastními prstenci — slabé, ale detekovatelné.',
+    funFact: 'V roce 2008 to vypadalo, že Rhea má jako jediný měsíc vlastní prstence. Sonda Cassini je hledala a nic nenašla.',
   },
 
   iapetus: {
@@ -387,7 +387,7 @@ export const BODY_DATA = {
   dione: {
     name: 'Dione',
     kind: 'moon',
-    tagline: 'Ledový saturnův měsíc s útesy.',
+    tagline: 'Ledový Saturnův měsíc s útesy.',
     fields: [
       { label: 'Průměr', value: '1 123 km' },
       { label: 'Hmota', value: '1,10×10²¹ kg' },
@@ -462,26 +462,26 @@ export const BODY_DATA = {
     tagline: 'Saturnův měsíc s chaotickou rotací.',
     fields: [
       { label: 'Průměr', value: '270 km (nepravidelný tvar)' },
-      { label: 'Hmota', value: '~3,73×10¹⁹ kg' },
+      { label: 'Hmota', value: '5,55×10¹⁸ kg' },
       { label: 'Den', value: 'chaotická (~21 dní průměrně)' },
       { label: 'Vzdálenost od Saturnu', value: '1 481 010 km' },
       { label: 'Atmosféra', value: 'žádná' },
       { label: 'Povrchová teplota', value: '−143 °C' },
-      { label: 'Gravitace', value: '~0,002 m/s²' },
+      { label: 'Gravitace', value: '~0,02 m/s²' },
       { label: 'Mateřská planeta', value: 'Saturn' },
       { label: 'Objevitel', value: 'William Bond, 1848' },
     ],
-    funFact: 'Hyperion je jediný měsíc známý s chaotickou rotací — jeho orientace v prostoru se nemůže předvídat. Gravitační rušení Titanu a nepravidelný tvar jsou příčinou tohoto chaosu.',
+    funFact: 'Hyperion se převaluje chaoticky, jeho natočení se nedá na delší dobu předpovědět. Je pórovitý jako houba, skoro polovinu objemu tvoří prázdno.',
   },
 
   phoebe: {
     name: 'Phoebe',
     kind: 'moon',
-    tagline: 'Saturnův retrográdní měsíc — pravděpodobně zachycený KBO.',
+    tagline: 'Saturnův retrográdní měsíc — pravděpodobně zachycený z Kuiperova pásu.',
     fields: [
       { label: 'Průměr', value: '213 km' },
       { label: 'Hmota', value: '~8,3×10¹⁸ kg' },
-      { label: 'Den', value: '~9 hodin' },
+      { label: 'Den', value: '9 h 16 min' },
       { label: 'Vzdálenost od Saturnu', value: '12 947 780 km' },
       { label: 'Atmosféra', value: 'žádná' },
       { label: 'Povrchová teplota', value: '−183 °C' },
@@ -489,13 +489,13 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Saturn' },
       { label: 'Objevitel', value: 'William Henry Pickering, 1899' },
     ],
-    funFact: 'Phoebe obíhá Saturn opačným směrem než ostatní velké měsíce — to napovídá, že byla zachycena z Kuiperova pásu, ne formována se Saturnovým systémem.',
+    funFact: 'Phoebe obíhá Saturn opačným směrem než jeho velké měsíce. Nejspíš přiletěla zvenčí, z Kuiperova pásu, a Saturn ji zachytil.',
   },
 
   miranda: {
     name: 'Miranda',
     kind: 'moon',
-    tagline: 'Nejmenší a nejdivočejší uranský měsíc.',
+    tagline: 'Nejmenší z pěti velkých měsíců Uranu a nejdivočejší.',
     fields: [
       { label: 'Průměr', value: '471 km' },
       { label: 'Hmota', value: '6,59×10¹⁹ kg' },
@@ -525,7 +525,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Uran' },
       { label: 'Objevitel', value: 'William Lassell, 1851' },
     ],
-    funFact: 'Ariel je pokrytý hlubokými údolími z ledu — možná důsledek gravitačního žmoulání, když byl zahřátý.',
+    funFact: 'Ariel je rozbrázděný hlubokými údolími. Nejspíš popraskal, když ho kdysi zevnitř ohřály slapy.',
   },
 
   umbriel: {
@@ -561,7 +561,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Uran' },
       { label: 'Objevitel', value: 'William Herschel, 1787' },
     ],
-    funFact: 'Titania je pojmenována podle královny víl z Shakespearova Snu noci svatojánské — všechny uranské měsíce mají shakespearovská jména.',
+    funFact: 'Titania je královna víl ze Shakespearova Snu noci svatojánské. Měsíce Uranu mají jména z her Shakespeara a z básně Alexandera Popea.',
   },
 
   oberon: {
@@ -603,18 +603,18 @@ export const BODY_DATA = {
   nereid: {
     name: 'Nereid',
     kind: 'moon',
-    tagline: 'Měsíc s nejvíce protáhlou orbitou ve sluneční soustavě.',
+    tagline: 'Měsíc s jednou z nejprotáhlejších drah ve sluneční soustavě.',
     fields: [
       { label: 'Průměr', value: '340 km' },
       { label: 'Hmota', value: '~3×10¹⁹ kg' },
       { label: 'Den', value: '~11,5 hodiny' },
-      { label: 'Vzdálenost od Neptunu', value: '5 513 400 km (max), 1 372 000 km (min)' },
+      { label: 'Vzdálenost od Neptunu', value: '1,4 až 9,7 mil. km' },
       { label: 'Excentricita orbity', value: '0,75 (extrém!)' },
       { label: 'Atmosféra', value: 'žádná' },
       { label: 'Mateřská planeta', value: 'Neptun' },
       { label: 'Objevitel', value: 'Gerard Kuiper, 1949' },
     ],
-    funFact: 'Nereid se k Neptunu přibližuje na 1,4 mil. km a vzdaluje na 9,7 mil. km — extrémně eliptická dráha. Pravděpodobně byla deformována během zachycení Tritonu.',
+    funFact: 'Nereid se k Neptunu přibližuje na 1,4 mil. km a vzdaluje na 9,7 mil. km. Dráhu jí nejspíš rozhodil příchod Tritonu.',
   },
 
   proteus: {
@@ -623,7 +623,7 @@ export const BODY_DATA = {
     tagline: 'Druhý největší Neptunův měsíc — temný a nepravidelný.',
     fields: [
       { label: 'Průměr', value: '420 km (nepravidelný tvar)' },
-      { label: 'Hmota', value: '~5×10¹⁹ kg' },
+      { label: 'Hmota', value: '~2–3×10¹⁹ kg (odhad)' },
       { label: 'Den', value: '1,12 dne (tidálně zamčeno)' },
       { label: 'Vzdálenost od Neptunu', value: '117 647 km' },
       { label: 'Atmosféra', value: 'žádná' },
@@ -631,7 +631,7 @@ export const BODY_DATA = {
       { label: 'Mateřská planeta', value: 'Neptun' },
       { label: 'Objevitel', value: 'Voyager 2, 1989' },
     ],
-    funFact: 'Proteus byl objeven až sondou Voyager 2 v roce 1989 — z domova nešel pozorovat, je tmavý jako asfalt a blízko Neptunu. Je téměř na hranici, kdy gravitace tělesa stačí ho stáhnout do koule.',
+    funFact: 'Proteus objevila až sonda Voyager 2 v roce 1989. Ze Země se ztrácel v záři Neptunu, přestože je větší než Nereid. Je skoro tak velký, aby ho vlastní gravitace stáhla do koule.',
   },
 
   ceres: {
@@ -649,7 +649,7 @@ export const BODY_DATA = {
       { label: 'Sluneční oběh', value: '4,6 roku' },
       { label: 'Objevitel', value: 'Giuseppe Piazzi, 1801' },
     ],
-    funFact: 'Ceres byla první objevený asteroid (1801). Po 200 letech byla v 2006 přeřazena na trpasličí planetu — má dostatek hmoty pro hydrostatickou rovnováhu a kulový tvar. Sonda Dawn ji obíhala 2015–2018.',
+    funFact: 'Ceres byla v roce 1801 prvním objeveným asteroidem, od roku 2006 je to trpasličí planeta. Sonda Dawn u ní v letech 2015–2018 našla ložiska soli ze slané vody pod povrchem.',
   },
 
   vesta: {
@@ -657,7 +657,7 @@ export const BODY_DATA = {
     kind: 'asteroid',
     tagline: 'Druhý největší asteroid, jeden z mála s diferencovaným nitrem.',
     fields: [
-      { label: 'Průměr', value: '525 km (525×501×432 km)' },
+      { label: 'Průměr', value: '523 km (569×554×452 km)' },
       { label: 'Hmota', value: '~2,6×10²⁰ kg' },
       { label: 'Den', value: '5 hodin 20 minut' },
       { label: 'Vzdálenost od Slunce', value: '353 mil. km (2,36 AU)' },
@@ -667,7 +667,7 @@ export const BODY_DATA = {
       { label: 'Sluneční oběh', value: '3,6 roku' },
       { label: 'Objevitel', value: 'Heinrich Olbers, 1807' },
     ],
-    funFact: 'Vesta má diferencované nitro (jádro, plášť, kůra) jako planeta — proto se jí říká "proto-planeta". Velký impakt z její jižní polokoule odpadlé úlomky se nachází na Zemi jako HED meteority (5 % všech meteoritů!).',
+    funFact: 'Vesta má jádro, plášť a kůru jako planeta. Obří náraz jí vyrval kus jižní polokoule a úlomky dodnes padají na Zemi jako meteority.',
   },
 
   pallas: {
@@ -676,16 +676,16 @@ export const BODY_DATA = {
     tagline: 'Třetí největší asteroid s extrémně skloněnou orbitou.',
     fields: [
       { label: 'Průměr', value: '512 km' },
-      { label: 'Hmota', value: '~2,1×10²⁰ kg' },
+      { label: 'Hmota', value: '2,04×10²⁰ kg' },
       { label: 'Den', value: '7 hodin 49 minut' },
       { label: 'Vzdálenost od Slunce', value: '415 mil. km (2,77 AU)' },
       { label: 'Atmosféra', value: 'žádná' },
       { label: 'Povrchová teplota', value: '−170 °C' },
-      { label: 'Gravitace', value: '0,22 m/s²' },
+      { label: 'Gravitace', value: '0,21 m/s²' },
       { label: 'Sluneční oběh', value: '4,6 roku' },
       { label: 'Sklon dráhy', value: '34,8°' },
       { label: 'Objevitel', value: 'Heinrich Olbers, 1802' },
     ],
-    funFact: 'Pallas má enormní sklon dráhy 34,8° — orbituje skoro kolmo k ekliptice. Dlouho byla považována za zachycený objekt z Kuiperova pásu, ale recentní analýza naznačuje že se zformovala v současné poloze.',
+    funFact: 'Dráha Pallas je skloněná o 35° k rovině planet, proto ji sondy míjejí. Povrch má tak posetý krátery, že se jí říká golfový míček.',
   },
 };

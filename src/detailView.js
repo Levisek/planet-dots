@@ -134,7 +134,8 @@ export function createDetailView(deps) {
 
   return {
     enter(id) {
-      if (id === _focusId) return;
+      // Za odletu z tělesa jde kliknout i na něj samo (vrátit se k němu).
+      if (id === _focusId && _state !== STATE.TRANSITION_OUT) return;
       if (_state === STATE.MAIN || _state === STATE.TRANSITION_OUT) {
         // TRANSITION_OUT: přeruš return tween a přejdi rovnou na nový cíl.
         // (cameraFlyTo přepíše _activeCameraTween v main.js)
@@ -155,15 +156,16 @@ export function createDetailView(deps) {
       deps.enableOrbit(false, null);
     },
     exit() {
-      if (_state !== STATE.DETAIL) return;
+      // I za příletu: Esc / křížek během letu dřív propadl.
+      if (_state !== STATE.DETAIL && _state !== STATE.TRANSITION_IN) return;
       startTransitionOut();
     },
-    /** Zavolá main.js po simMode change během DETAIL — re-fly s novým distance. */
+    /** Zavolá main.js po simMode change během detailu i příletu — re-fly s novým distance. */
     refreshCamera() {
-      if (_state === STATE.DETAIL && _focusId) {
-        const { pos, target } = computeDetailCameraOffset(_focusId);
-        deps.cameraFlyTo(pos, target, null, _focusId);
-      }
+      if (!_focusId || (_state !== STATE.DETAIL && _state !== STATE.TRANSITION_IN)) return;
+      const { pos, target } = computeDetailCameraOffset(_focusId);
+      if (_state === STATE.TRANSITION_IN) _timer = 0;
+      fly(pos, target, _focusId);
     },
     /** Přepíše kam se kamera vrátí při exit (změna módu během detailu). */
     setReturnPose(pos, target) {

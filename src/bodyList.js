@@ -32,9 +32,18 @@ export function createBodyList({ onClick }) {
     el.className = 'item';
     el.textContent = label || name;
     el.title = name;
-    el.addEventListener('click', () => {
+    const pick = () => {
       setOpen(false); // na telefonu po výběru uvolnit scénu
       if (onClick) onClick(id);
+    };
+    el.addEventListener('click', pick);
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      e.stopPropagation(); // mezerník jinak zároveň pozastaví čas
+      pick();
     });
     items[id] = el;
     return el;
@@ -57,9 +66,7 @@ export function createBodyList({ onClick }) {
     const moons = MOONS_BY_PARENT[p.id] || [];
     for (const m of moons) {
       const el = addItem(m.id, BODY_DATA[m.id]?.name || m.name, '· ' + (BODY_DATA[m.id]?.name || m.name));
-      el.style.paddingLeft = '14px';
-      el.style.fontSize = '7px';
-      el.style.color = '#888';
+      el.classList.add('moon');
       root.appendChild(el);
     }
   }
@@ -73,6 +80,7 @@ export function createBodyList({ onClick }) {
   return {
     setActive(id) {
       for (const k in items) items[k].classList.toggle('active', k === id);
+      items[id]?.scrollIntoView({ block: 'nearest' }); // Vesta a Pallas jsou pod okrajem
     },
     dispose() {
       root.remove();

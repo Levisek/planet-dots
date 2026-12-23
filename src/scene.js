@@ -65,7 +65,7 @@ export function createScene() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 30;
-  controls.maxDistance = 500000; // Fyzikální mode: Neptune at 115K, kamera musí umět odzoom out
+  controls.maxDistance = 700000; // Fyzikální mode: Neptune at 115K, kamera musí umět odzoom out
 
   return { renderer, scene, camera, controls, setLightingMode, onLightingModeChange };
 }

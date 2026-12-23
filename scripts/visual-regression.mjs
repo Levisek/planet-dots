@@ -16,6 +16,8 @@
 //        VR_BASE_URL=http://127.0.0.1:8765 node scripts/...  # proti běžícímu serveru (bez npx)
 //        node scripts/visual-regression.mjs --all      # audit VŠECH těles × oba módy
 //        VR_CHANNEL=chrome node scripts/...            # systémový Chrome místo bundled
+//        VR_EXECUTABLE=/cesta/k/chrome node scripts/... # konkrétní prohlížeč
+//        VR_PART=0/3 node scripts/... --all            # jen třetina těles (běh ve víc procesech)
 
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -61,8 +63,13 @@ for (let i = 0; ; i++) {
 
 const launchOpts = { headless: true };
 if (process.env.VR_CHANNEL) launchOpts.channel = process.env.VR_CHANNEL;
+if (process.env.VR_EXECUTABLE) launchOpts.executablePath = process.env.VR_EXECUTABLE;
 const browser = await chromium.launch(launchOpts);
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+// Omezený pohyb = přelety 0,8 s; softwarové vykreslování by dlouhé lety protáhlo na minuty.
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+// Film o vzniku přeskočit (jako při druhé návštěvě): planety v něm teprve
+// rostou, takže velikosti těles by vyšly 0. Film má vlastní kontrolu na konci.
+await page.addInitScript(() => localStorage.setItem('dots.vznikVidel', '1'));
 
 const errors = [];
 const externalHosts = new Set();
@@ -75,7 +82,8 @@ page.on('request', (r) => {
 
 console.log(`Loading ${BASE_URL} ...`);
 await page.goto(BASE_URL, { waitUntil: 'networkidle', timeout: 30000 });
-await page.waitForTimeout(8000); // app boot + začátek formace (detail force-settluje mesh)
+await page.waitForFunction(() => window.__dotsReady, null, { timeout: 60000 });
+await page.waitForTimeout(2500); // odkrytí těles a prolnutí popisků
 
 console.log('\n[global]');
 check(errors.length === 0, `žádné console errory (${errors.length}: ${errors[0] || ''})`);
@@ -110,6 +118,9 @@ if (ALL) {
   plan = DETAIL_BODIES.map((id) => ({ id, mode: 'pochopeni' }));
 }
 
+const [part, parts] = (process.env.VR_PART || '0/1').split('/').map(Number);
+plan = plan.filter((_, i) => i % parts === part);
+
 const report = [];
 
 // --- detail view invarianty ---
@@ -141,7 +152,8 @@ for (const { id, mode } of plan) {
     if (visMesh && !visMesh.geometry.boundingSphere) visMesh.geometry.computeBoundingSphere();
     const ring = meshes.find((m) => m.geometry?.type === 'RingGeometry');
     const r = visMesh?.geometry?.boundingSphere
-      ? visMesh.geometry.boundingSphere.radius * visMesh.scale.x
+      // spin node má vlastní měřítko (Slunce v Pochopení 260 místo 995)
+      ? visMesh.geometry.boundingSphere.radius * visMesh.scale.x * holder.scale.x
       : 0;
     // Slunce ve frustu? Úhel mezi view osou a směrem ke Slunci (origin)
     // vs. půl-diagonála FOV + úhlový poloměr Slunce.
@@ -186,6 +198,20 @@ for (const { id, mode } of plan) {
       await new Promise((r) => setTimeout(r, 150));
     }
   });
+}
+
+// --- film o vzniku ---
+if (part === 0) {
+  console.log('\n[film]');
+  await page.goto(`${BASE_URL}/?vznik`, { waitUntil: 'load', timeout: 30000 });
+  await page.waitForFunction(() => window.__dotsReady, null, { timeout: 60000 });
+  await page.waitForTimeout(3000);
+  check(await page.evaluate(() => document.body.classList.contains('filming')
+    && document.querySelector('#filmCaption .name')?.textContent.length > 0), 'film běží a má popisek');
+  await page.keyboard.press('Escape');
+  check(await page.waitForFunction(() => !document.body.classList.contains('filming'), null, { timeout: 10000 })
+    .then(() => true, () => false), 'Esc film přeskočí');
+  check(errors.length === 0, `žádné chyby ani po filmu (${errors[0] || ''})`);
 }
 
 await browser.close();

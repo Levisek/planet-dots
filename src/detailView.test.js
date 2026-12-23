@@ -140,3 +140,19 @@ test('přelet startuje z aktuálního cíle: cameraFlyTo před enableOrbit(false
   dv.exit();
   assert.deepEqual(order, ['fly', 'orbit-off']);
 });
+
+test('Esc za příletu let obrátí, klik na opouštěné těleso se k němu vrátí', () => {
+  const deps = makeMockDeps();
+  const dv = createDetailView(deps);
+  dv.enter('jupiter');
+  dv.tick(0.2);
+  dv.exit();
+  assert.equal(dv.state(), STATE.TRANSITION_OUT);
+  const back = deps.calls.filter((c) => c[0] === 'fly').at(-1);
+  assert.deepEqual(back[1], { x: 0, y: 40, z: 2000 });
+  dv.tick(0.2);
+  dv.enter('jupiter');
+  assert.equal(dv.state(), STATE.TRANSITION_IN);
+  dv.tick(0.9);
+  assert.equal(dv.state(), STATE.DETAIL);
+});

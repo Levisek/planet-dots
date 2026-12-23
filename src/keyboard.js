@@ -1,5 +1,4 @@
 import * as simClock from './simClock.js';
-import { STATE as DV_STATE } from './detailView.js';
 
 /**
  * Globální keydown handler — ESC (detail view exit) + časové klávesy
@@ -19,7 +18,7 @@ export function initKeyboard({ detailView, isFormationActive, tour = null }) {
 
     if (e.key === 'Escape') {
       if (tour) tour.stop();
-      if (detailView.state() === DV_STATE.DETAIL) detailView.exit();
+      detailView.exit(); // mimo detail nic neudělá
     }
     if (tour && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (e.key === 'p' || e.key === 'P') { tour.toggle(); e.preventDefault(); return; }

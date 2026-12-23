@@ -11,7 +11,7 @@ const _vec = new THREE.Vector3();
  */
 // isOccluded(worldPos, parentId) — měsíc za kotoučem rodiče nemá popisek
 // (dřív ležel přes planetu). update() vrací zobrazené popisky pro labelDeclutter.
-export function createMoonLabels({ camera, canvas, moonAnchors, isOccluded = null }) {
+export function createMoonLabels({ camera, canvas, moonAnchors, isOccluded = null, getBodyRadius = null }) {
   const container = document.getElementById('moonLabels');
   if (!container) throw new Error('#moonLabels element nenalezen');
 
@@ -38,7 +38,7 @@ export function createMoonLabels({ camera, canvas, moonAnchors, isOccluded = nul
     const rect = canvas.getBoundingClientRect();
     const x = (_vec.x * 0.5 + 0.5) * rect.width + rect.left;
     const y = (-_vec.y * 0.5 + 0.5) * rect.height + rect.top;
-    return { x, y, behindCamera: _vec.z > 1 };
+    return { x, y, h: rect.height, behindCamera: _vec.z > 1 };
   }
 
   return {
@@ -68,7 +68,12 @@ export function createMoonLabels({ camera, canvas, moonAnchors, isOccluded = nul
         if (!label) continue;
         label.anchor.getWorldPosition(_vec);
         const occluded = isOccluded && isOccluded(_vec, m.parent);
-        const { x, y, behindCamera } = project(_vec);
+        // Popisek nad kotouč měsíce, ne přes něj (project přepíše _vec).
+        const dist = camera.position.distanceTo(_vec);
+        const { x, y: yc, h, behindCamera } = project(_vec);
+        const r = getBodyRadius && dist > 0
+          ? (getBodyRadius(m.id) * h) / (2 * Math.tan((camera.fov * Math.PI) / 360) * dist) : 0;
+        const y = yc - r;
         // display vrací declutter (skrývá přes display), opacity zákryt/kamera.
         label.el.style.display = '';
         if (behindCamera || occluded) {
@@ -78,7 +83,7 @@ export function createMoonLabels({ camera, canvas, moonAnchors, isOccluded = nul
         label.el.style.left = `${x}px`;
         label.el.style.top = `${y}px`;
         label.el.style.opacity = '';
-        shown.push({ el: label.el, x, y, priority: label.priority });
+        shown.push({ el: label.el, x, y, priority: label.priority, disc: { x, y: yc, r } });
       }
       return shown;
     },

@@ -72,7 +72,7 @@ export function createSunGlowSprite(parent, radius) {
  * @param {THREE.Object3D} parent
  * @param {{x:number,y:number,z:number}} pos
  * @param {number} diameter
- * @returns {{ update(a: number): void }}
+ * @returns {{ update(a: number): void, dispose(): void }}
  */
 export function createFlashSprite(parent, pos, diameter) {
   const s = sprite(glowTexture([
@@ -87,6 +87,11 @@ export function createFlashSprite(parent, pos, diameter) {
     update(a) {
       s.material.opacity = a;
       s.visible = a > 0.002;
+    },
+    dispose() {
+      parent.remove(s);
+      s.material.map.dispose();
+      s.material.dispose();
     },
   };
 }

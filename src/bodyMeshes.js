@@ -3,6 +3,7 @@ import { PLANETS } from './planets.js';
 import { MOONS } from './moons.js';
 import { ASTEROIDS } from './asteroids.js';
 import { buildBodyMesh, buildFallbackMesh, applyShape } from './bodyMesh.js';
+import { buildShapeMesh } from './shapeModel.js';
 import { buildSaturnRing } from './saturnRing.js';
 import { MOON_OWNER_BASE } from './phase.js';
 
@@ -21,7 +22,7 @@ const SATURN_IDX = PLANETS.findIndex((p) => p.id === 'saturn');
  * @returns {THREE.Mesh[]} asteroidMeshes
  */
 export function buildBodyMeshes({
-  spins, moonAnchors, asteroidAnchors, imageData, moonImageData, asteroidImageData, bodyMeshes, gatedMeshes,
+  spins, moonAnchors, asteroidAnchors, imageData, moonImageData, asteroidImageData, shapes = {}, bodyMeshes, gatedMeshes,
 }) {
   for (let i = 0; i < PLANETS.length; i++) {
     const p = PLANETS[i];
@@ -70,7 +71,8 @@ export function buildBodyMeshes({
       mesh = buildFallbackMesh(m.radiusPx, m.color || '#808080', 10242, m.id);
       isFallback = true;
     }
-    applyShape(mesh, m);
+    if (shapes[m.id]) mesh = buildShapeMesh(shapes[m.id], m.radiusPx);
+    else applyShape(mesh, m);
     mesh.userData.baseScale = mesh.scale.clone(); // i s tvarem (shape.scale)
     moonAnchors[m.id].add(mesh);
     bodyMeshes[m.id] = mesh;
@@ -90,7 +92,7 @@ export function buildBodyMeshes({
     const tex = asteroidImageData[a.id] ?? null;
     let mesh;
     if (tex) {
-      mesh = buildBodyMesh(tex, a.radiusPx, 2562);
+      mesh = buildBodyMesh(tex, a.radiusPx, 10242);
     } else if (a.texture !== null) {
       // texture má cestu ale se nestáhla — přeskoč
       continue;
@@ -98,7 +100,8 @@ export function buildBodyMeshes({
       // texture: null záměrně — fallback barevná sféra
       mesh = buildFallbackMesh(a.radiusPx, a.color || '#808080', 2562, a.id);
     }
-    applyShape(mesh, a);
+    if (shapes[a.id]) mesh = buildShapeMesh(shapes[a.id], a.radiusPx);
+    else applyShape(mesh, a);
     mesh.visible = false;
     asteroidMeshes.push(mesh);
     asteroidAnchors[a.id].add(mesh);

@@ -9,16 +9,19 @@ import { ParticlePool } from './particles.js';
 import { rotateAnchors, rotationDaysPerSec } from './rotation.js';
 import { updatePlanetOrbits, orbitalPosition } from './planetOrbits.js';
 import { moonPeriodDays } from './moonOrbitLines.js';
-import { cameraDistanceFor } from './cameraDistance.js';
+import { cameraDistanceFor, overviewPose } from './cameraDistance.js';
 import { initLightingToggle } from './lightingToggle.js';
 import { initKeyboard } from './keyboard.js';
 import { createAsteroidAnchors } from './asteroidAnchors.js';
 import { createAsteroidBelt } from './asteroidBelt.js';
 import { ASTEROIDS } from './asteroids.js';
-import { updateFormationIntro, resetFormationIntro, setShockSource, setFormationCamera } from './formationIntro.js';
+import { updateFormationIntro, resetFormationIntro, restartDisk, setShockSource, setFormationCamera } from './formationIntro.js';
 import { updateMoonWind } from './moonWind.js';
 import { updateSunWind } from './sunWind.js';
 import { tickHyperion } from './hyperionChaos.js';
+import { orbitNormal, tidalLockAxes } from './moonOrientation.js';
+import { poleToScene } from './coordinateFrame.js';
+import { loadShapes } from './shapeModel.js';
 import { getRelativePosition } from './positionProvider.js';
 import * as simClock from './simClock.js';
 import { toDisplayRelative, setMode as setSimMode, onModeChange, isFyzikalni, MODES } from './simMode.js';
@@ -50,6 +53,8 @@ import {
   formationFocus, focusPose, FUSION_START, planetMeshScale,
 } from './formationFilm.js';
 import { createSunGlowSprite, createFlashSprite } from './sunGlowSprite.js';
+import { applyMigration, createMigrationLines, MIGRATION_END } from './filmMigration.js';
+import { createTheiaScene, theiaCloseUp } from './filmTheia.js';
 import { createTour } from './tour.js';
 import { POCHOPENI_SYSTEM_R } from './scale.js';
 import { createTourPanel } from './tourPanel.js';
@@ -81,7 +86,9 @@ spins.sun.scale.setScalar(sunScale());
 // 0 = věrná velikost (detail, Fyzikální); mezi tím plynulý přechod.
 let _planetBoostW = 1;
 function planetScaleOf(id) {
-  return isFyzikalni() ? 1 : planetBoost(id, _planetBoostW);
+  // Srážka s Theiou: Země zblízka ve věrné velikosti, jinak by byl Měsíc v ní.
+  const w = id === 'earth' && _filmCamera && formationActive ? 1 - theiaCloseUp(_realElapsed) : 1;
+  return isFyzikalni() ? 1 : planetBoost(id, _planetBoostW * w);
 }
 function applyPlanetBoost(dt, inMain) {
   const target = !isFyzikalni() && inMain ? 1 : 0;
@@ -94,13 +101,21 @@ function applyPlanetBoost(dt, inMain) {
 const { anchors: moonAnchors, imageData: moonImageData, loaded: moonsLoaded } = createMoonAnchors(scene, anchors);
 const { anchors: asteroidAnchors, imageData: asteroidImageData, loaded: asteroidsLoaded } = createAsteroidAnchors(scene);
 const asteroidBelt = createAsteroidBelt(scene);
+let shapes = {}; // skutečné tvary malých těles (shapeModel.js)
+const shapesLoaded = loadShapes([...MOONS, ...ASTEROIDS]).then((s) => { shapes = s; });
 
-function updateAsteroidOrbits(date) {
+/** Vlastní rotace tělesa, které není vázané (`spinHours`), o spinDays dnů. */
+function spinFree(node, body, spinDays) {
+  if (body.spinHours) node.rotateY((2 * Math.PI * 24 * spinDays) / body.spinHours);
+}
+
+function updateAsteroidOrbits(date, spinDays) {
   for (const a of ASTEROIDS) {
     const anchor = asteroidAnchors[a.id];
     if (!anchor) continue;
     const pos = orbitalPosition(a, date);
     anchor.position.set(pos.x, pos.y, pos.z);
+    spinFree(anchor, a, spinDays);
   }
 }
 
@@ -112,7 +127,33 @@ const anchorsByIndex = [
 ];
 
 const pool = new ParticlePool(POOL_SIZE, anchorsByIndex.length);
+pool.mesh.frustumCulled = false; // tečky létají všude, obal z prvního snímku neplatí
 scene.add(pool.mesh);
+// Film kreslí desetitisíce velkých průsvitných teček přes sebe — na jemném
+// displeji v základním rozlišení, jinak by telefon i 4K televize nestíhaly.
+// Po filmu se vrátí plné rozlišení.
+function applyPixelRatio() {
+  const ratio = formationActive ? 1 : Math.min(window.devicePixelRatio, 2);
+  if (renderer.getPixelRatio() !== ratio) {
+    renderer.setPixelRatio(ratio);
+    sky.setPixelRatio(ratio);
+  }
+  pool.setViewport(renderer.domElement.height, camera.fov);
+}
+window.addEventListener('resize', applyPixelRatio);
+
+// Otočený telefon / jiné okno: přehled se přiblíží nebo oddálí tak, aby se
+// soustava zase vešla; úhel, který si uživatel natočil, zůstane.
+let _overviewDist = 0;
+window.addEventListener('resize', () => {
+  const p = mainCameraPos();
+  const d = Math.hypot(p.x, p.y, p.z);
+  const k = _overviewDist ? d / _overviewDist : 1;
+  _overviewDist = d;
+  if (!detailView || formationActive) return;
+  if (detailView.state() === DV_STATE.MAIN) camera.position.multiplyScalar(k);
+  else detailView.setReturnPose(p, ORIGIN);
+});
 
 // Timer (THREE.Clock je v r184 deprecated) napojený na Page Visibility API:
 // po návratu na záložku nepřijde jedno obří dt za celou dobu na pozadí
@@ -156,6 +197,8 @@ const SHOW_FILM = FILM_PARAM || !filmSeen();
 const filmCaption = createFilmCaption({ onSkip: () => skipFormation() });
 const SUPERNOVA_AT = sceneStart('shock') - 0.3;
 let _supernova = null;
+let _migrationLines = null;
+let _theia = null;
 
 // Kdy začal fade ownerAlpha 0→1 pro sun-tečky (zážeh, FUSION_START —
 // fade běží SUN_REVEAL_SEC) — null když fade neběží/skončil. Viz tick().
@@ -198,13 +241,14 @@ const cameraRig = createCameraRig({
   maxDuration: REDUCED_MOTION ? 0.8 : 4,
 });
 
-/** Výchozí pozice kamery přehledu (Fyzikální má Neptun ve 115 000). */
+const FYZIKALNI_SYSTEM_R = 99000; // kamera ~183 000 od Slunce, Neptun ve 115 000
+/** Výchozí pozice kamery přehledu (cameraDistance.overviewPose). */
 function mainCameraPos() {
   // Pochopení: ~1,85× dráhy Neptunu, ~27° nad rovinou (dřív (0,2540,4990)
   // při Neptunu ve 3030 — měřítko scale.js se od té doby natáhlo).
-  const R = POCHOPENI_SYSTEM_R;
-  return isFyzikalni() ? { x: 0, y: 90000, z: 160000 } : { x: 0, y: 0.84 * R, z: 1.65 * R };
+  return overviewPose(isFyzikalni() ? FYZIKALNI_SYSTEM_R : POCHOPENI_SYSTEM_R, aspectNow());
 }
+function aspectNow() { return window.innerWidth / window.innerHeight; }
 /** MAIN: kamera nesmí dovnitř Slunce (Pochopení r = 260, Fyzikální 995). */
 function mainMinDistance() { return isFyzikalni() ? 5000 : 2500; }
 // Jízda kamery ve formaci je navržená na dřívější výchozí pozici
@@ -267,7 +311,7 @@ const detailShow = createDetailShow({
   getViews: (id) => showViews({
     bodyPos: getBodyPosNow(id),
     radius: getBodyRadiusRaw(id),
-    dist: cameraDistanceFor(id, isFyzikalni(), getBodyRadiusRaw),
+    dist: cameraDistanceFor(id, isFyzikalni(), getBodyRadiusRaw, aspectNow()),
     pole: bodyPole(id),
     ringed: !!PLANET_BY_ID[id]?.ringOuterRadius,
   }),
@@ -426,7 +470,22 @@ function initAfterLoad() {
  * child POZIČNÍHO anchoru planety — bez rotace — takže lokální position =
  * disp v ekliptickém frame stačí).
  */
-function updateMoonOrbits(date) {
+const _lockX = new THREE.Vector3(), _lockY = new THREE.Vector3(), _lockZ = new THREE.Vector3();
+const _lockM = new THREE.Matrix4();
+const PARENT_POLE = Object.fromEntries(PLANETS.map((p) => [p.id, poleToScene(p.pole.raDeg, p.pole.decDeg)]));
+// Rovina dráhy se stáčí pomalu (precese) — normála se přepočte až po 30 dnech.
+const _orbitNormals = {};
+function moonPole(m, rel, date) {
+  const ms = date.getTime();
+  const hit = _orbitNormals[m.id];
+  if (hit && Math.abs(hit.ms - ms) < 30 * 86400000) return hit.n;
+  const later = getRelativePosition(m.id, new Date(ms + (moonPeriodDays(m) / 8) * 86400000));
+  const n = orbitNormal(rel, later, PARENT_POLE[m.parent]);
+  _orbitNormals[m.id] = { ms, n };
+  return n;
+}
+
+function updateMoonOrbits(date, spinDays) {
   for (const m of MOONS) {
     const moonAnchor = moonAnchors[m.id];
     if (!moonAnchor) continue;
@@ -435,9 +494,15 @@ function updateMoonOrbits(date) {
     moonAnchor.position.set(disp.x, disp.y, disp.z);
     if (m.chaoticRotation) {
       tickHyperion(_realElapsed, moonAnchor);
+    } else if (m.spinHours) {
+      spinFree(moonAnchor, m, spinDays);
     } else {
-      // Tidal lock: stejná strana měsíce vždy směřuje k rodičovské planetě.
-      moonAnchor.rotation.y = Math.atan2(rel.x, rel.z) + Math.PI;
+      // Vázaná rotace: přivrácená strana k planetě, pól kolmo k dráze.
+      const { x, y, z } = tidalLockAxes(rel, moonPole(m, rel, date));
+      _lockM.makeBasis(_lockX.copy(x), _lockY.copy(y), _lockZ.copy(z));
+      moonAnchor.quaternion.setFromRotationMatrix(_lockM);
+      // Mapa s odvrácenou stranou uprostřed (skutečný tvar má osy správně).
+      if (m.mapCenterLon) moonAnchor.rotateY((-m.mapCenterLon * Math.PI) / 180);
     }
     moonAnchor.updateMatrixWorld(true);
   }
@@ -466,16 +531,19 @@ function detailRateMultiplier(id) {
 /** Pozice → rotace → matrixWorld všech těles k datu (MAIN i DETAIL). */
 function updateBodies(date, dt) {
   updatePlanetOrbits(anchors, PLANETS, date);
-  rotateAnchors(spins, dt, rotationDaysPerSec({
+  // Film: obři začínají blíž u sebe a na dnešní dráhy se teprve odstěhují.
+  if (formationActive && _realElapsed < MIGRATION_END) applyMigration(anchors, date, _realElapsed);
+  const spinRate = rotationDaysPerSec({
     formation: formationActive,
     playing: simClock.isPlaying(),
     simDaysPerSec: simClock.getTimeScale() * simClock.getRateMultiplier() * simClock.DAYS_PER_REAL_SEC,
-  }));
+  });
+  rotateAnchors(spins, dt, spinRate);
   // Poziční anchor → kaskádou spin, prstenec, měsíce, orbit lines. Musí být
   // před updateMoonOrbits (ten čte matrixWorld rodiče).
   for (const p of PLANETS) anchors[p.id].updateMatrixWorld(true);
-  updateMoonOrbits(date);
-  updateAsteroidOrbits(date);
+  updateMoonOrbits(date, spinRate * dt);
+  updateAsteroidOrbits(date, spinRate * dt);
   asteroidBelt.update(date);
 }
 
@@ -596,6 +664,8 @@ function tick(timestamp) {
   // aktuální polohu tělesa (viz cameraRig.js).
   cameraRig.update(dt, dvState === DV_STATE.DETAIL);
 
+  veilParent(dvState === DV_STATE.MAIN || dvState === DV_STATE.TRANSITION_OUT ? null : focusId, dt);
+
   // Režie formace: kamera jede nad vznikající soustavou a v FILM_END dosedne
   // přesně na výchozí pozici přehledu. Klik na těleso ji ukončí natrvalo —
   // návrat z detailu pak míří na přehled, ne na rozjetý záběr z jízdy.
@@ -627,6 +697,8 @@ function tick(timestamp) {
     setFormationCamera(camera.position);
     updateFormationIntro(pool, _realElapsed, dt, anchors, imageData, getSunRadius() * sunIgnitionScale(_realElapsed));
     updateMoonWind(pool, _realElapsed, dt, anchors, moonAnchors, imageData, moonImageData);
+    _migrationLines?.update(_realElapsed);
+    _theia?.update(_realElapsed);
   }
 
   pool.updateFlight(_realElapsed, dt);
@@ -752,7 +824,9 @@ function tick(timestamp) {
   // OrbitControls — ne během přeletu: update() by kameru v každém snímku letu
   // ořízl na minDistance (v přechodu 5000 od cíle) a let by se vykreslil jako
   // skok na 5000 a cvak k tělesu na konci.
-  if (controls.enabled && !cameraRig.isFlying()) controls.update();
+  // Ani ve filmu: jeho záběry stojí blíž než minDistance přehledu (Země 738,
+  // Slunce 1 560 místo 2 500) a update() je odtlačil zpátky.
+  if (controls.enabled && !cameraRig.isFlying() && !_filmCamera) controls.update();
 
   // Tooltip follow (updatuje screen pos)
   if (tooltip) tooltip.update();
@@ -815,6 +889,30 @@ function getBodyRadiusRaw(id) {
   return a ? a.radiusPx : 1;
 }
 
+/**
+ * Detail měsíce: planeta, která stojí kameře v cestě, se rozplyne. Blízké
+ * měsíce (Luna, Phobos, Io…) obíhají tak těsně, že kamera kroužící kolem nich
+ * projede planetou — ta pak ležela přes záběr jako rozříznutý pruh.
+ */
+let _veil = 1;
+let _veilId = null;
+function veilParent(focusId, dt) {
+  const parentId = MOONS.find((m) => m.id === focusId)?.parent ?? null;
+  if (parentId !== _veilId) { _veilId = parentId; _veil = 1; }
+  const mesh = parentId && bodyMeshes[parentId];
+  if (!mesh || !(mesh.userData.settled || mesh.userData.growing)) return;
+  const R = getBodyRadiusRaw(parentId) * planetScaleOf(parentId);
+  const c = anchors[parentId].position;
+  const near = (camera.position.distanceTo(c) / R - 1.3) / 0.9;
+  const blocked = isBehindSphere(camera.position, getBodyPosNow(focusId), c, R * 1.05);
+  const goal = blocked ? 0 : Math.min(1, Math.max(0, near));
+  // Uvnitř planety hned, jinak plynule.
+  _veil = near <= 0 ? 0 : _veil + (goal - _veil) * Math.min(1, dt * 5);
+  mesh.material.transparent = true;
+  mesh.material.opacity = DETAIL_DIM_ALPHA * _veil;
+  mesh.visible = _veil > 0.02;
+}
+
 function traceOrbits(t) {
   if (!_orbitLines) return;
   let all = true;
@@ -829,6 +927,7 @@ function traceOrbits(t) {
 
 /** Konec formace: popisky, dráhy, asteroidy a pás se objeví až „dnes". */
 function revealAfterFormation() {
+  applyPixelRatio();
   for (const obj of _revealAfterFormation) obj.visible = true;
   traceOrbits(Infinity); // pomalý stroj / záložka na pozadí: dráhy hotové
   if (planetLabels) planetLabels.setVisible(!detailView || detailView.state() === DV_STATE.MAIN);
@@ -865,10 +964,12 @@ function skipFormation() {
     camera.lookAt(0, 0, 0);
   }
   _filmCamera = false;
+  _migrationLines.end();
+  _theia.end();
 }
 
 window.__dotsStage = 'čekám na textury';
-Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
+Promise.all([loaded, moonsLoaded, asteroidsLoaded, shapesLoaded]).then(() => {
   window.__dotsStage = 'textury hotové, stavím scénu';
   initAfterLoad();
 
@@ -876,7 +977,7 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
   // skryté (visible=false) dokud nedoletí dost teček, formation gating
   // řeší tick() níže.
   const asteroidMeshes = buildBodyMeshes({
-    spins, moonAnchors, asteroidAnchors, imageData, moonImageData, asteroidImageData, bodyMeshes, gatedMeshes,
+    spins, moonAnchors, asteroidAnchors, imageData, moonImageData, asteroidImageData, shapes, bodyMeshes, gatedMeshes,
   });
   // Asteroidí mesh-e (Ceres / Vesta / Pallas) nejsou gated (žádný particle
   // owner) — objeví se až po formaci.
@@ -892,6 +993,11 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
   const sn = cam.multiplyScalar(-2.2 * cloudR).addScaledVector(right, 1.1 * cloudR).addScaledVector(up, 0.45 * cloudR);
   setShockSource(sn);
   _supernova = createFlashSprite(scene, sn, 0.9 * cloudR);
+  _migrationLines = createMigrationLines(scene);
+  _theia = createTheiaScene({
+    scene, pool, camera, earth: anchors.earth, earthSpin: spins.earth, earthRadius: PLANET_BY_ID.earth.radiusPx,
+    moon: moonAnchors.luna, moonMesh: bodyMeshes.luna, flash: !REDUCED_MOTION,
+  });
   // Picking — invisible raycast koule pro 9 planet/sun + 19 moons.
   picker = createPicker({ scene, camera, canvas: renderer.domElement });
   for (const p of PLANETS) {
@@ -939,6 +1045,7 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
     camera,
     canvas: renderer.domElement,
     moonAnchors,
+    getBodyRadius: getBodyRadiusRaw,
     isOccluded: (worldPos, parentId) => isBehindSphere(
       camera.position, worldPos, getBodyPosNow(parentId), getBodyRadiusRaw(parentId)),
   });
@@ -1007,8 +1114,11 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
   onModeChange((mode) => {
     spins.sun.scale.setScalar(sunScale());
     if (sunActivity) sunActivity.setSunRadius(getSunRadius());
+    if (formationActive) restartDisk(pool);
     const mainPos = mainCameraPos();
-    if (detailView && detailView.state() === DV_STATE.DETAIL) {
+    _overviewDist = Math.hypot(mainPos.x, mainPos.y, mainPos.z);
+    const st = detailView ? detailView.state() : DV_STATE.MAIN;
+    if (st === DV_STATE.DETAIL || st === DV_STATE.TRANSITION_IN) {
       // Pozice se přepočtou v příštím tick() (běží i v DETAIL); tween kamery
       // je relativní k tělesu, takže doletí k jeho NOVÉ poloze.
       detailView.refreshCamera();
@@ -1155,7 +1265,7 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
         // nedovolilo přiblížit se víc než na 21 poloměrů.
         const radius = getBodyRadiusRaw(detailView.focusId());
         controls.minDistance = Math.max(radius * 1.3, radius + 1.5);
-        controls.maxDistance = 500000;
+        controls.maxDistance = 700000;
       } else {
         // MAIN state — orbit kolem Slunce (origin)
         controls.target.set(0, 0, 0);
@@ -1163,22 +1273,29 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
         controlsTarget.y = 0;
         controlsTarget.z = 0;
         controls.minDistance = mainMinDistance();  // nepřiblížit se dovnitř Slunce
-        controls.maxDistance = 500000; // nepřekročit za Neptune
+        controls.maxDistance = 700000; // nepřekročit za Neptune
       }
     },
     getBodyPosition: getBodyPos,
     getBodyRadius: getBodyRadiusRaw,
-    getCameraDistance: (id, scaleOn) => cameraDistanceFor(id, scaleOn, getBodyRadiusRaw),
+    getCameraDistance: (id, scaleOn) => cameraDistanceFor(id, scaleOn, getBodyRadiusRaw, aspectNow()),
     getBodyKind: (id) => BODY_DATA[id]?.kind || 'planet',
     isFyzikalni,
     planetAnchors: anchors,
   });
 
+  // Výchozí záběr hned — bez filmové kamery (omezený pohyb) by zůstala poloha
+  // ze scene.js, která nezná poměr stran okna.
+  const start = mainCameraPos();
+  _overviewDist = Math.hypot(start.x, start.y, start.z);
+  camera.position.set(start.x, start.y, start.z);
+  camera.lookAt(0, 0, 0);
+
   // Inicializuj OrbitControls pro MAIN stav (orbit kolem Slunce)
   controls.enabled = true;
   controls.target.set(0, 0, 0);
   controls.minDistance = mainMinDistance();
-  controls.maxDistance = 500000;
+  controls.maxDistance = 700000;
 
   // Picker events
   picker.onHover((id) => {
@@ -1204,7 +1321,8 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
       moons: MOONS.map((m) => m.id),
     };
     window.__pool = pool;
-    window.__debug = { pool, anchors, moonAnchors, asteroidAnchors, camera, controls, controlsTarget, sky, detailShow, tour };
+    window.__debug = { pool, anchors, moonAnchors, asteroidAnchors, camera, controls, controlsTarget, sky, detailShow, tour,
+      seekFilm: (t) => { _realElapsed = t; }, filmTime: () => _realElapsed }; // skok na čas filmu (snímky)
   }
 
   // Panel handlers
@@ -1226,6 +1344,8 @@ Promise.all([loaded, moonsLoaded, asteroidsLoaded]).then(() => {
   // bez skoku. setFormationLock(true) disabluje time HUD po dobu formace.
   simClock.scrubTo(new Date());
   setFormationLock(true);
+
+  applyPixelRatio();
 
   // Film o vzniku: poprvé (nebo ?vznik) celý, jinak rovnou přehled.
   if (SHOW_FILM) filmCaption.show(true);

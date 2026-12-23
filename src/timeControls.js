@@ -94,7 +94,7 @@ function updateDateUI(date) {
     if (!pickerFocused) setPicker(isoDateFromDate(date), false);
   }
 
-  setText(_rangeNote, y <= MIN_YEAR || y >= MAX_YEAR ? 'rozsah modelu VSOP87' : '');
+  setText(_rangeNote, y <= MIN_YEAR || y >= MAX_YEAR ? 'dál výpočet poloh nesahá' : '');
 }
 
 // Rychlostní slider/label nemá v simClock event ekvivalent onTimeScaleChange
@@ -124,12 +124,12 @@ export function initTimeControls() {
   _container.innerHTML = `
     <button id="play-pause-btn" title="Přehrát/pauza (mezerník)"></button>
     <button id="reverse-btn" title="Obrátit směr času (\\)" aria-label="Obrátit směr času">${ICON_REVERSE}</button>
-    <input type="range" id="speed-slider" min="0" max="100" value="50" />
+    <input type="range" id="speed-slider" min="0" max="100" value="50" aria-label="Rychlost času" />
     <span id="speed-label">0.5×</span>
-    <input type="date" id="date-picker" />
+    <input type="date" id="date-picker" aria-label="Datum" />
     <span id="date-label">1. 1. 2000</span>
-    <select id="preset-select" title="Edu presety">
-      <option value="">— přejít na událost —</option>
+    <select id="preset-select" title="Zajímavá data" aria-label="Přejít na událost">
+      <option value="">Přejít na událost</option>
     </select>
     <span id="date-range-note"></span>
     <span id="detail-rate-note" title="V detailu se čas zpomalí, aby byly vidět oběhy měsíců"></span>
@@ -213,8 +213,7 @@ export function setDetailRateNote(mul) {
  * Zamkne/odemkne časové ovládání během formace (V4.4 F3) — date picker,
  * preset select, play/pause, speed slider, reverse btn jdou disabled a
  * kontejner dostane .formation-locked (opacity 0.4, viz index.html).
- * Datum label i geologický popisek (main.js #formation-label) zůstávají
- * viditelné/aktivní — lock je jen na ovládání, ne na čtení.
+ * Datum label zůstává viditelný — lock je jen na ovládání, ne na čtení.
  */
 export function setFormationLock(locked) {
   _formationLocked = locked;

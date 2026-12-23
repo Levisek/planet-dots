@@ -12,6 +12,7 @@ Edukativně-hravá vizualizace sluneční soustavy z 1500 teček.
 - **V4.3** (hotová): Realismus orbit a tvarů — Kepler pro planety (eccentricity), inclination pro vše, suplementární clamp logika (planet 5°, moon 15°, irregular 30° s wrap-around pro retrograde), sjednocení retrograde mechaniky (přes inc>90° místo period×-1). Nové měsíce: Hyperion (chaotic tumbling + simplex displacement), Phoebe (Saturn retrograde), Sinope/Pasiphae (Jupiter Pasiphae group). Non-uniform tvary moonů přes shape.scale + simplex displacement. Texture completion kaskáda (mirror+blur fill chybějících hemisfér) + edu coverageNote ✻. Speed slider 0.1×–5× v dolním HUD (logaritmický piecewise) + simulační datum (J2000.0 epoch). Asteroid teaser: Ceres/Vesta/Pallas s vlastními orbit lines + 300-particle gaussian ring. Moon orbit lines v detail view (refresh při mode change). 121 testů. Spec: `docs/superpowers/specs/2026-05-05-dots-v4.3-realismus-design.md`, plán: `docs/superpowers/plans/2026-05-05-dots-v4.3-realismus.md`.
 - **V4.4** (hotová): pozice z efemerid (astronomy-engine: planety, Luna, Galileovy měsíce) a reálných JPL elementů (ostatní), datum picker v rozsahu −4000 až 8000 (VSOP87), edu presety, formace jako akrece (disk → zážeh Slunce → hustnutí planet → měsíce) s geologickou osou.
 - **Audit 2026-09-25** (`docs/project-audit-2026-09-25.md`): soustavy měsíců v obou módech (měřítko, rovina prstence, nerotují s planetou), póly planet podle IAU, detail view se zpomaleným časem a kamerou jedoucí s tělesem, barvy textur bez dvojité gama korekce, prstenec Saturnu per-pixel, viditelné sluneční skvrny, výkon po formaci; Slunce v Pochopení r = 400, popisky bez překryvu a za Sluncem skryté, reálný poměr velikostí malých těles, výkonový HUD jen s `?debug`, rotace planet podle simulačních hodin (pauza/reverz).
+- **Audit 2026-12-23** (`docs/project-audit-2026-12-23.md`): skutečné tvary sedmi malých těles ze sond (Blender), měsíce otočené k planetě správnou stranou, planeta v cestě kamery se rozplyne, celá soustava i na telefonu na výšku, velikost teček podle rozlišení, opravené údaje v textech.
 - V4.5+: Plný asteroid systém (Kirkwoodovy mezery, Trojané, NEO, named asteroidy s sample-return mission texturami). Kuiperův pás, Oortův oblak, komety s ohony (eliptické orbity e>0.9 — Halley, Hale-Bopp, NEOWISE). Trpasličí planety (Pluto+Charon, Eris, Makemake, Haumea).
 
 ## Spuštění
@@ -44,6 +45,7 @@ spec nasazení: `docs/superpowers/specs/2026-07-26-sp3-vlastni-aplikace-design.m
 
 - `index.html` — entry.
 - `src/` — ES moduly (scene, planets, particles, label, animation, main).
+- `models/` — skutečné tvary malých těles (`shapeModel.js`), vyrábí je `scripts/blender/build-shapes.py`.
 - `textures/` — NASA / Solar System Scope textury (CC BY 4.0).
 - `src/sky.js` + `src/skyData.js` — skutečná obloha: 5 044 hvězd s barvou podle teploty, Mléčná dráha z teček.
 - `docs/superpowers/` — spec a plán.
@@ -85,5 +87,25 @@ Všechny textury jsou **cylindrické equirectangular albedo mapy** (ne fotky sf�
 - Galileovy (Io, Europa, Ganymede, Callisto) + Rhea: [Björn Jónsson](http://bjj.mmedia.is/data/planetary_maps.html), free non-commercial s attribution.
 - Saturn (Titan, Iapetus, Dione, Tethys, Enceladus, Mimas), Uran (Miranda, Ariel, Umbriel, Titania, Oberon), Neptun (Triton), Mars (Phobos, Deimos): [Wikimedia Commons](https://commons.wikimedia.org/) — Public Domain (NASA/JPL/USGS Voyager+Cassini mise) nebo CC BY-SA per file. Atribuce: navštiv Wikipedia článek daného měsíce → infobox image → licence.
 - Nereid, Proteus: malá tělíska bez globálního cylindrického mapu (Voyager 2 jen flyby) — fallback Voyager photo, viz `scripts/download-textures.mjs`.
+
+## Tvary malých těles
+
+`models/*.bin` vznikly ze zdrojů níž v Blenderu 5.1 (bez okna, ~10 s):
+
+```bash
+blender -b --factory-startup -P scripts/blender/build-shapes.py -- <adresář se zdroji> [id …]
+```
+
+| těleso | soubor zdroje | původ |
+|---|---|---|
+| Phobos, Deimos | `phobos.glb`, `deimos.glb` | NASA, `assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24878_Phobos_1_1000.glb`, `24879_Deimos_1_1000.glb` |
+| Hyperion, Vesta | `hyperion.glb`, `vesta.glb` | NASA, `…/psd/solar/2023/09/h/Hyperion_1_1000.glb`, `…/v/Vesta_1_100.glb` |
+| Phoebe | `S9_Phoebe.obj` | R. Gaskell, NASA PDS, přes [3d-asteroids.space](https://3d-asteroids.space/moons/S9-Phoebe) |
+| Proteus | `N8_Proteus.obj` | P. Stooke, *Small Body Shape Models*, NASA PDS 2002, přes [3d-asteroids.space](https://3d-asteroids.space/moons/N8-Proteus) |
+| Pallas | `2_Pallas_Carry.obj` | B. Carry a kol., Icarus 205 (2009), přes [3d-asteroids.space](https://3d-asteroids.space/asteroids/2-Pallas) |
+
+Síť je stejná pravidelná koule jako u ostatních těles, promítnutá na skutečný
+povrch. Zastínění kráterů je zapečené v barvě. Když se soubor nenačte, těleso
+se vykreslí po staru (koule zvlněná šumem).
 
 **Stažení textur:** `npm run textures` (auto-install `sharp` přes npm + spuštění Node.js skriptu).

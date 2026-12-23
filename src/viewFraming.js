@@ -29,9 +29,8 @@ export function framingShift({ vw, vh, panel = null, leftInset = 0, topInset = 0
 /**
  * Parametry pro camera.setViewOffset: virtuální snímek zvětšený o 2|d|,
  * z něj výřez velikosti obrazovky tak, aby jeho střed (cíl pohledu) padl
- * na obrazovce na (w/2 + dx, h/2 + dy). Svislý posun záběr trochu oddálí
- * (fov platí pro celou virtuální výšku) — na telefonu je volná plocha
- * menší než displej, takže to je žádoucí.
+ * na obrazovce na (w/2 + dx, h/2 + dy). Fov platí pro celou virtuální výšku,
+ * svislý posun by proto obraz zvětšil (na telefonu 1,2×); `zoom` to vyrovná.
  */
 export function viewOffsetParams(w, h, dx, dy) {
   const fullW = w + 2 * Math.abs(dx);
@@ -42,6 +41,7 @@ export function viewOffsetParams(w, h, dx, dy) {
     y: Math.abs(dy) - dy,
     w, h,
     aspect: fullW / fullH,
+    zoom: h / fullH,
   };
 }
 
@@ -61,9 +61,11 @@ export function createViewFraming({ camera, getSize }) {
     if (dx === 0 && dy === 0) {
       camera.clearViewOffset();
       camera.aspect = w / h;
+      camera.zoom = 1;
     } else {
       const p = viewOffsetParams(w, h, dx, dy);
       camera.aspect = p.aspect;
+      camera.zoom = p.zoom;
       camera.setViewOffset(p.fullW, p.fullH, p.x, p.y, p.w, p.h);
     }
     camera.updateProjectionMatrix();

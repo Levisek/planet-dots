@@ -14,6 +14,7 @@ export function initLightingToggle({ bodyMeshes, setLightingMode, onLightingMode
       if (id === 'sun' || id === 'saturn_ring') continue;
       const mesh = bodyMeshes[id];
       if (!mesh) continue;
+      const prev = mesh.material;
       if (real) {
         if (!mesh.userData._lambertMaterial) {
           mesh.userData._lambertMaterial = new THREE.MeshLambertMaterial({
@@ -26,6 +27,10 @@ export function initLightingToggle({ bodyMeshes, setLightingMode, onLightingMode
       } else {
         mesh.material = mesh.userData._flatMaterial;
       }
+      // Ztlumení v detailu jiného tělesa se přenese na nový materiál — jinak
+      // se po přepnutí rozsvítilo a starý materiál zůstal ztlumený natrvalo.
+      mesh.material.opacity = prev.opacity;
+      mesh.material.transparent = prev.transparent;
     }
   });
   const lightingBtn = document.getElementById('toggleLighting');

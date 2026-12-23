@@ -7,12 +7,37 @@ import { MOONS } from './moons.js';
 import { moonDisplaySemiMajor } from './moonScale.js';
 
 /**
+ * Výchozí poloha kamery přehledu. Na šířku ~27° nad rovinou drah; na výšku
+ * (telefon) dál a strměji, aby se dráha Neptunu vešla do šířky — dřív byly
+ * z Pochopení na telefonu vidět jen planety po Jupiter.
+ * @param {number} systemR — poloměr dráhy Neptunu v aktuálním módu
+ * @param {number} aspect — šířka / výška okna
+ */
+export function overviewPose(systemR, aspect) {
+  const narrow = Math.max(1, FIT_ASPECT / aspect);
+  const t = Math.min(1, (narrow - 1) / 1.2);
+  const elev = ELEV_WIDE + (ELEV_TALL - ELEV_WIDE) * t;
+  const dist = OVERVIEW_DIST * systemR * Math.pow(narrow, 0.85);
+  return { x: 0, y: dist * Math.sin(elev), z: dist * Math.cos(elev) };
+}
+const FIT_ASPECT = 1.6;
+const OVERVIEW_DIST = Math.hypot(0.84, 1.65);
+const ELEV_WIDE = Math.atan2(0.84, 1.65);
+const ELEV_TALL = (48 * Math.PI) / 180;
+
+/**
  * Vzdálenost kamery od fokusovaného tělesa v detail view.
  * @param {string} id
  * @param {boolean} fyz - isFyzikalni() — real měřítko měsíců
  * @param {(id: string) => number} getBodyRadiusRaw
+ * @param {number} [aspect] — šířka / výška okna; na výšku (telefon) kamera ustoupí,
+ *   ať se těleso vejde do šířky (Merkur měl 132 % šířky displeje)
  */
-export function cameraDistanceFor(id, fyz, getBodyRadiusRaw) {
+export function cameraDistanceFor(id, fyz, getBodyRadiusRaw, aspect = FIT_ASPECT) {
+  return baseDistanceFor(id, fyz, getBodyRadiusRaw) * Math.max(1, 0.72 / aspect);
+}
+
+function baseDistanceFor(id, fyz, getBodyRadiusRaw) {
   // Pro planety se zahrnou i jejich měsíce (camera z-offset zahrne max moon dist).
   const p = PLANET_BY_ID[id];
   if (!p) {
